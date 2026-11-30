@@ -2,7 +2,7 @@
 import type { OrderDto, OrderEventDto, OrderStatus } from '@dashboard/contracts';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { api } from '../../services/api';
-import { canMove, daysUntil, dueText, primaryAction, urgencyOf } from './friendly';
+import { canMove, daysUntil, dueText, dueTone as toneFor, primaryAction, URGENCY_STYLE, urgencyOf } from './friendly';
 
 const props = defineProps<{ order: OrderDto; canEdit: boolean; saving: boolean; meId?: string }>();
 const emit = defineEmits<{ 'change-status': [to: OrderStatus]; close: [] }>();
@@ -24,9 +24,8 @@ const urgency = computed(() => urgencyOf(props.order.priority.score));
 const days = computed(() => daysUntil(props.order.dueDate));
 const dateLabel = computed(() => new Date(`${props.order.dueDate}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }));
 const dueLine = computed(() => (closed.value ? `Was due ${dateLabel.value}` : dueText(props.order.dueDate)));
-const dueTone = computed(() => (closed.value ? 'text-ink-soft' : days.value < 0 ? 'font-semibold text-danger' : days.value <= 2 ? 'font-semibold text-warn' : 'text-ink-soft'));
-const chip = computed(() => ({ Urgent: 'bg-danger-tint text-danger', Soon: 'bg-warn-tint text-warn', Normal: 'bg-brand-tint text-brand-dark' })[urgency.value]);
-const glyph = computed(() => ({ Urgent: '▲', Soon: '●', Normal: '○' })[urgency.value]);
+const dueTone = computed(() => toneFor(days.value, closed.value));
+const chip = computed(() => URGENCY_STYLE[urgency.value]);
 const primary = computed(() => (props.canEdit ? primaryAction(props.order.status) : null));
 const steps = computed(() => {
   const at = STEPS.findIndex((s) => s.status === props.order.status);
@@ -73,7 +72,7 @@ onMounted(() => heading.value?.focus());
   >
     <div class="flex items-center gap-2 px-5 pt-4">
       <span class="font-mono text-sm text-ink-soft">{{ order.code }}</span>
-      <span v-if="!closed" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold" :class="chip"><span aria-hidden="true">{{ glyph }}</span>{{ urgency }}</span>
+      <span v-if="!closed" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold" :class="chip.classes"><span aria-hidden="true">{{ chip.glyph }}</span>{{ urgency }}</span>
       <span v-else class="text-xs font-medium text-ink-soft">{{ order.status === 'COMPLETED' ? 'Finished' : 'Cancelled' }}</span>
       <button type="button" aria-label="Close details" class="ml-auto grid size-11 place-items-center rounded-full text-ink-soft hover:bg-paper focus-visible:outline-2 focus-visible:outline-brand" @click="emit('close')">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>

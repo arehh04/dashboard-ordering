@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { OrderStatus } from '@dashboard/contracts';
-import { canMove, daysUntil, dueText, moveMessage, primaryAction, secondaryActions, summarize, undoTarget, urgencyOf } from './friendly';
+import { canMove, daysUntil, dueText, dueTone, URGENCY_STYLE, moveMessage, primaryAction, secondaryActions, undoTarget, urgencyOf } from './friendly';
 
 const TODAY = '2030-06-10';
 
@@ -68,21 +67,16 @@ describe('moving orders', () => {
   });
 });
 
-describe('summarize', () => {
-  const o = (status: OrderStatus, dueDate: string) => ({ status, dueDate });
-  const TODAY2 = '2030-06-10';
-
-  it('counts each stage, ignoring cancelled orders, and the share that is done', () => {
-    const s = summarize([o('PENDING', '2030-06-20'), o('IN_PROGRESS', '2030-06-20'), o('COMPLETED', '2030-06-01'), o('COMPLETED', '2030-06-02'), o('CANCELLED', '2030-06-01')], TODAY2);
-    expect(s).toMatchObject({ total: 4, todo: 1, doing: 1, done: 2, percent: 50 });
+describe('shared styling rules', () => {
+  it('pairs each urgency with a text glyph and theme classes', () => {
+    expect(URGENCY_STYLE.Urgent).toEqual({ glyph: '▲', classes: 'bg-danger-tint text-danger' });
+    expect(URGENCY_STYLE.Normal.glyph).toBe('○');
   });
 
-  it('splits open orders by how soon they are due, and never counts finished ones as late', () => {
-    const s = summarize([o('PENDING', '2030-06-08'), o('PENDING', '2030-06-10'), o('IN_PROGRESS', '2030-06-12'), o('PENDING', '2030-06-30'), o('COMPLETED', '2030-06-01')], TODAY2);
-    expect(s).toMatchObject({ overdue: 1, dueToday: 1, dueSoon: 1, onTrack: 1 });
-  });
-
-  it('handles an empty board without dividing by zero', () => {
-    expect(summarize([], TODAY2)).toMatchObject({ total: 0, percent: 0, overdue: 0 });
+  it('colours the due line by days left, and never alarms on a closed order', () => {
+    expect(dueTone(-1, false)).toBe('font-semibold text-danger');
+    expect(dueTone(2, false)).toBe('font-semibold text-warn');
+    expect(dueTone(3, false)).toBe('text-ink-soft');
+    expect(dueTone(-5, true)).toBe('text-ink-soft');
   });
 });

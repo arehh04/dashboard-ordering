@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { OrderDto, OrderStatus } from '@dashboard/contracts';
 import { computed, ref } from 'vue';
-import { daysUntil, dueText, primaryAction, secondaryActions, urgencyOf } from './friendly';
+import { daysUntil, dueText, dueTone as toneFor, primaryAction, secondaryActions, URGENCY_STYLE, urgencyOf } from './friendly';
 
 const props = defineProps<{ order: OrderDto; saving: boolean; canEdit: boolean; selected?: boolean }>();
 const emit = defineEmits<{ 'change-status': [order: OrderDto, to: OrderStatus]; open: [order: OrderDto]; 'drag-start': [order: OrderDto]; 'drag-end': [] }>();
@@ -12,8 +12,8 @@ const open = ref(false);
 const closed = computed(() => props.order.status === 'COMPLETED' || props.order.status === 'CANCELLED');
 const urgency = computed(() => urgencyOf(props.order.priority.score));
 const days = computed(() => daysUntil(props.order.dueDate));
-const dueTone = computed(() => (closed.value ? 'text-ink-soft' : days.value < 0 ? 'font-semibold text-danger' : days.value <= 2 ? 'font-semibold text-warn' : 'text-ink-soft'));
-const chip = computed(() => ({ Urgent: ['bg-danger-tint text-danger', '▲'], Soon: ['bg-warn-tint text-warn', '●'], Normal: ['bg-brand-tint text-brand-dark', '○'] })[urgency.value]);
+const dueTone = computed(() => toneFor(days.value, closed.value));
+const chip = computed(() => URGENCY_STYLE[urgency.value]);
 const draggable = computed(() => props.canEdit && !closed.value && !props.saving);
 const primary = computed(() => (props.canEdit ? primaryAction(props.order.status) : null));
 const more = computed(() => (props.canEdit ? secondaryActions(props.order.status) : []));
@@ -42,7 +42,7 @@ function run(to: OrderStatus) {
         <svg v-if="draggable" data-grip aria-hidden="true" width="12" height="16" viewBox="0 0 12 16" fill="currentColor" class="text-ink-soft/70"><circle cx="3" cy="3" r="1.4" /><circle cx="9" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="9" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="9" cy="13" r="1.4" /></svg>
         <span class="font-mono text-xs text-ink-soft">{{ order.code }}</span>
       </span>
-      <span v-if="!closed" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold" :class="chip[0]" :title="why"><span aria-hidden="true">{{ chip[1] }}</span>{{ urgency }}</span>
+      <span v-if="!closed" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold" :class="chip.classes" :title="why"><span aria-hidden="true">{{ chip.glyph }}</span>{{ urgency }}</span>
       <span v-else class="text-xs font-medium text-ink-soft">{{ order.status === 'COMPLETED' ? 'Finished' : 'Cancelled' }}</span>
     </div>
 

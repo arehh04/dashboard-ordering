@@ -63,7 +63,7 @@ async function onSubmit() {
 }
 
 const describedBy = (field: Field) => (errors.value[field] ? `${INPUT_ID[field]}-error` : undefined);
-const inputClasses = 'mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-[invalid=true]:border-rose-600';
+const inputClasses = 'mt-1 block w-full rounded-md border border-line bg-card px-3 py-2 text-sm shadow-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-[invalid=true]:border-danger';
 </script>
 
 <template>

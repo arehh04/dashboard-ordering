@@ -7,7 +7,7 @@ const emit = defineEmits<{ 'change-status': [order: OrderDto, to: OrderStatus] }
 
 const number = new Intl.NumberFormat('en');
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const scoreTone = (score: number) => (score >= 75 ? 'bg-rose-600' : score >= 50 ? 'bg-amber-500' : 'bg-slate-400');
+const scoreTone = (score: number) => (score >= 75 ? 'bg-danger' : score >= 50 ? 'bg-warn' : 'bg-ink-soft/50');
 </script>
 
 <template>
@@ -18,7 +18,7 @@ const scoreTone = (score: number) => (score >= 75 ? 'bg-rose-600' : score >= 50 
   <div v-else class="overflow-hidden rounded-lg border border-line bg-white">
     <table class="w-full text-left text-sm" role="table">
       <caption class="sr-only">Production orders, sorted as selected. Use the action buttons to change an order's status.</caption>
-      <thead class="hidden bg-slate-50 text-xs uppercase tracking-wide text-ink-soft md:table-header-group" role="rowgroup">
+      <thead class="hidden bg-paper text-xs uppercase tracking-wide text-ink-soft md:table-header-group" role="rowgroup">
         <tr role="row">
           <th scope="col" class="px-4 py-3 font-semibold" role="columnheader">Order ID</th>
           <th scope="col" class="px-4 py-3 font-semibold" role="columnheader">Product</th>
@@ -52,7 +52,7 @@ const scoreTone = (score: number) => (score >= 75 ? 'bg-rose-600' : score >= 50 
           <td class="flex justify-between gap-3 py-1 md:table-cell md:px-4 md:py-3" role="cell" data-label="Priority">
             <div class="flex flex-col gap-1 md:min-w-40">
               <span class="flex items-center gap-2">
-                <span class="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+                <span class="h-1.5 w-16 overflow-hidden rounded-full bg-line" aria-hidden="true">
                   <span class="block h-full rounded-full" :class="scoreTone(order.priority.score)" :style="{ width: `${order.priority.score}%` }" />
                 </span>
                 <span class="text-xs font-semibold tabular-nums">{{ order.priority.score }}</span>
@@ -65,7 +65,7 @@ const scoreTone = (score: number) => (score >= 75 ? 'bg-rose-600' : score >= 50 
               v-for="to in nextStatuses(order.status)"
               :key="to"
               type="button"
-              class="rounded-md border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+              class="rounded-md border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
               :aria-label="actionLabel(order.status, to, order.code)"
               :disabled="savingIds.has(order.id)"
               @click="emit('change-status', order, to)"

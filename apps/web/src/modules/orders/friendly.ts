@@ -19,6 +19,17 @@ export function dueText(dueDate: string, today = localToday()): string {
 export type Urgency = 'Urgent' | 'Soon' | 'Normal';
 export const urgencyOf = (score: number): Urgency => (score >= 75 ? 'Urgent' : score >= 50 ? 'Soon' : 'Normal');
 
+/** One place for how urgency looks: a text glyph (never colour alone) plus theme classes. */
+export const URGENCY_STYLE: Record<Urgency, { glyph: string; classes: string }> = {
+  Urgent: { glyph: '▲', classes: 'bg-danger-tint text-danger' },
+  Soon: { glyph: '●', classes: 'bg-warn-tint text-warn' },
+  Normal: { glyph: '○', classes: 'bg-brand-tint text-brand-dark' },
+};
+
+/** Due-line emphasis: red when late, amber within 2 days, quiet otherwise or once the order is closed. */
+export const dueTone = (days: number, closed: boolean): string =>
+  closed ? 'text-ink-soft' : days < 0 ? 'font-semibold text-danger' : days <= 2 ? 'font-semibold text-warn' : 'text-ink-soft';
+
 /** Board columns use everyday words; the API statuses stay unchanged. */
 export const BOARD_COLUMNS: ReadonlyArray<{ status: OrderStatus; title: string; empty: string }> = [
   { status: 'PENDING', title: 'To do', empty: 'Nothing waiting. New orders land here.' },
@@ -62,35 +73,4 @@ export function moveMessage(name: string, to: OrderStatus): string {
   if (to === 'PENDING') return `${name} moved back to To do`;
   if (to === 'COMPLETED') return `${name} marked done`;
   return `${name} cancelled`;
-}
-
-export interface Summary {
-  total: number;
-  todo: number;
-  doing: number;
-  done: number;
-  percent: number;
-  overdue: number;
-  dueToday: number;
-  dueSoon: number;
-  onTrack: number;
-}
-
-/** Board-level progress. Cancelled orders are left out; finished orders are never "late". */
-export function summarize(orders: ReadonlyArray<{ status: OrderStatus; dueDate: string }>, today = localToday()): Summary {
-  const live = orders.filter((o) => o.status !== 'CANCELLED');
-  const open = live.filter((o) => o.status === 'PENDING' || o.status === 'IN_PROGRESS');
-  const days = open.map((o) => daysUntil(o.dueDate, today));
-  const done = live.filter((o) => o.status === 'COMPLETED').length;
-  return {
-    total: live.length,
-    todo: live.filter((o) => o.status === 'PENDING').length,
-    doing: live.filter((o) => o.status === 'IN_PROGRESS').length,
-    done,
-    percent: live.length ? Math.round((done / live.length) * 100) : 0,
-    overdue: days.filter((d) => d < 0).length,
-    dueToday: days.filter((d) => d === 0).length,
-    dueSoon: days.filter((d) => d === 1 || d === 2).length,
-    onTrack: days.filter((d) => d > 2).length,
-  };
 }

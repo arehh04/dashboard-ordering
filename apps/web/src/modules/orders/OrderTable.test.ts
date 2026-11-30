@@ -35,7 +35,7 @@ describe('OrderTable', () => {
     expect(rows[0]!.text()).toContain('PO-000001');
     expect(rows[0]!.text()).toContain('Steel bracket');
     expect(rows[0]!.text()).toContain('1,200');
-    expect(rows[0]!.text()).toContain('Pending');
+    expect(rows[0]!.text()).toContain('To do');
     expect(rows[1]!.text()).toContain('Gear');
   });
 
@@ -48,7 +48,7 @@ describe('OrderTable', () => {
   it('offers only the actions the lifecycle allows, with descriptive labels', () => {
     const labels = (o: OrderDto) => mountTable([o]).findAll('button').map((b) => b.attributes('aria-label'));
     expect(labels(order({ status: 'PENDING' }))).toEqual(['Start order PO-000001', 'Cancel order PO-000001']);
-    expect(labels(order({ status: 'IN_PROGRESS' }))).toEqual(['Move order PO-000001 back to pending', 'Complete order PO-000001', 'Cancel order PO-000001']);
+    expect(labels(order({ status: 'IN_PROGRESS' }))).toEqual(['Move order PO-000001 back to To do', 'Mark order PO-000001 done', 'Cancel order PO-000001']);
     expect(labels(order({ status: 'COMPLETED' }))).toEqual([]);
   });
 
