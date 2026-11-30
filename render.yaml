@@ -1,0 +1,15 @@
+# Demo deployment of the API on Render (free tier). NOT a production design: see docs/DESIGN.md section 15.
+services:
+  - type: web
+    name: dashboard-ordering-api
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        value: file:/tmp/app.db   # ephemeral on the free tier: reseeded on every start
+      - key: CORS_ORIGINS
+        sync: false               # set to the deployed web origin, e.g. https://your-app.vercel.app

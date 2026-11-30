@@ -1,0 +1,39 @@
+# One command: docker compose up --build   ->  http://localhost:8080
+# Demo configuration. Do NOT reuse the default JWT secret outside local demos.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-docker-demo-secret-change-me-0123456789abcdef}
+      CORS_ORIGINS: http://localhost:8080
+      DATABASE_URL: file:/data/app.db
+    volumes:
+      - api-data:/data
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Target-state services (see docs/DESIGN.md section 14), intentionally not enabled in the demo:
+  # postgres:  image: postgres:16   (change prisma provider; treat as a migration project)
+  # redis:     image: redis:7       (cache, rate-limit and login-throttle state, queues)
+
+volumes:
+  api-data:
