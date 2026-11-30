@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { ORDER_STATUSES, type OrderStatus } from '@dashboard/contracts';
+import { ORDER_STATUSES, type OrderDto, type OrderStatus } from '@dashboard/contracts';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { useOrdersStore } from '../../stores/orders';
 import AgentBox from './AgentBox.vue';
+import { useBoardActions } from './boardActions';
+import ConfirmDialog from './ConfirmDialog.vue';
 import { daysUntil } from './friendly';
 import NewOrderDialog from './NewOrderDialog.vue';
 import OrderBoard from './OrderBoard.vue';
+import OrderPanel from './OrderPanel.vue';
 import OrderTable from './OrderTable.vue';
+import ProgressSummary from './ProgressSummary.vue';
+import WelcomeStrip from './WelcomeStrip.vue';
 import { STATUS_LABEL } from './labels';
 
 const auth = useAuthStore();
@@ -18,6 +23,10 @@ const router = useRouter();
 const search = ref(orders.q);
 const showCancelled = ref(false);
 const creating = ref(false);
+const selectedId = ref<string | null>(null);
+const selected = computed(() => orders.items.find((o) => o.id === selectedId.value) ?? null); // always the live copy, so the panel follows status changes
+const actions = useBoardActions(orders);
+const change = (order: OrderDto, to: OrderStatus) => actions.request(order, to);
 let timer: ReturnType<typeof setTimeout> | undefined;
 const onSearch = () => {
   clearTimeout(timer);
@@ -90,7 +99,10 @@ const toggle = (active: boolean) => `min-h-10 px-4 text-sm font-medium focus-vis
 
   <div class="mt-5"><AgentBox v-if="auth.canEdit" /><p v-else class="rounded-xl border border-line bg-card p-4 text-sm text-ink-soft">You have read-only access. Ask a manager to create or update orders.</p></div>
 
-  <section aria-label="Orders" class="mt-8 space-y-4">
+  <div v-if="auth.canEdit && orders.view === 'board'" class="mt-4"><WelcomeStrip /></div>
+  <div v-if="orders.view === 'board' && !(orders.loading && orders.items.length === 0)" class="mt-4"><ProgressSummary :orders="orders.items" /></div>
+
+  <section aria-label="Orders" class="mt-6 space-y-4">
     <div class="flex flex-wrap items-end gap-3">
       <form class="flex flex-wrap items-end gap-3" role="search" @submit.prevent="orders.applyFilters({ q: search })">
         <div>
@@ -124,10 +136,15 @@ const toggle = (active: boolean) => `min-h-10 px-4 text-sm font-medium focus-vis
       </div>
     </div>
 
-    <OrderBoard v-if="orders.view === 'board'" :orders="orders.items" :saving-ids="orders.savingIds" :can-edit="auth.canEdit" :show-cancelled="showCancelled" @change-status="orders.changeStatus" />
+    <div v-if="orders.view === 'board'" class="flex items-start gap-5">
+      <div class="min-w-0 flex-1">
+        <OrderBoard :orders="orders.items" :saving-ids="orders.savingIds" :can-edit="auth.canEdit" :show-cancelled="showCancelled" :selected-id="selectedId" @change-status="change" @open="selectedId = $event.id" />
+      </div>
+      <OrderPanel v-if="selected" :key="selected.id" :order="selected" :can-edit="auth.canEdit" :saving="orders.savingIds.has(selected.id)" :me-id="auth.user?.id" @change-status="change(selected, $event)" @close="selectedId = null" />
+    </div>
 
     <template v-else>
-      <OrderTable :orders="orders.items" :saving-ids="orders.savingIds" :can-edit="auth.canEdit" @change-status="orders.changeStatus" />
+      <OrderTable :orders="orders.items" :saving-ids="orders.savingIds" :can-edit="auth.canEdit" @change-status="change" />
       <nav v-if="pageCount > 1" class="flex items-center justify-between" aria-label="Pagination">
         <button type="button" :disabled="orders.page <= 1 || orders.loading" class="min-h-10 rounded-lg border border-line bg-card px-4 text-sm font-medium hover:bg-paper disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" @click="orders.goToPage(orders.page - 1)">Previous</button>
         <span class="text-sm text-ink-soft">Page {{ orders.page }} of {{ pageCount }}</span>
@@ -137,4 +154,22 @@ const toggle = (active: boolean) => `min-h-10 px-4 text-sm font-medium focus-vis
   </section>
 
   <NewOrderDialog :open="creating" :submit="orders.create" @close="creating = false" />
+
+  <ConfirmDialog
+    :open="actions.pendingCancel.value !== null"
+    :title="`Cancel ${actions.pendingCancel.value?.productName ?? 'this order'}?`"
+    body="A cancelled order can't be reopened. Choose Keep order if you're not sure."
+    confirm-text="Cancel order"
+    keep-text="Keep order"
+    @confirm="actions.confirmCancel()"
+    @cancel="actions.keepOrder()"
+  />
+
+  <div role="status" class="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+    <div v-if="actions.toast.value" class="pointer-events-auto flex items-center gap-4 rounded-xl bg-ink py-2.5 pl-4 pr-2.5 text-sm text-white shadow-xl">
+      <span>{{ actions.toast.value.text }}</span>
+      <button v-if="actions.toast.value.canUndo" type="button" class="min-h-10 rounded-md border border-white/60 px-3 font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" @click="actions.undo()">Undo</button>
+      <button v-else type="button" aria-label="Dismiss message" class="grid size-10 place-items-center rounded-md hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white" @click="actions.dismissToast()">✕</button>
+    </div>
+  </div>
 </template>

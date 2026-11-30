@@ -50,3 +50,47 @@ export function secondaryActions(status: OrderStatus): CardAction[] {
     .filter((to) => to !== primary)
     .map((to) => ({ to, text: SECONDARY_TEXT[to] }));
 }
+
+/** Dragging, steps and buttons all obey the same lifecycle rules as the API. */
+export const canMove = (from: OrderStatus, to: OrderStatus): boolean => nextStatuses(from).includes(to);
+
+/** The status to go back to if the person taps Undo, or null when the lifecycle forbids it (done and cancelled are final). */
+export const undoTarget = (from: OrderStatus, to: OrderStatus): OrderStatus | null => (canMove(to, from) ? from : null);
+
+export function moveMessage(name: string, to: OrderStatus): string {
+  if (to === 'IN_PROGRESS') return `${name} moved to Doing`;
+  if (to === 'PENDING') return `${name} moved back to To do`;
+  if (to === 'COMPLETED') return `${name} marked done`;
+  return `${name} cancelled`;
+}
+
+export interface Summary {
+  total: number;
+  todo: number;
+  doing: number;
+  done: number;
+  percent: number;
+  overdue: number;
+  dueToday: number;
+  dueSoon: number;
+  onTrack: number;
+}
+
+/** Board-level progress. Cancelled orders are left out; finished orders are never "late". */
+export function summarize(orders: ReadonlyArray<{ status: OrderStatus; dueDate: string }>, today = localToday()): Summary {
+  const live = orders.filter((o) => o.status !== 'CANCELLED');
+  const open = live.filter((o) => o.status === 'PENDING' || o.status === 'IN_PROGRESS');
+  const days = open.map((o) => daysUntil(o.dueDate, today));
+  const done = live.filter((o) => o.status === 'COMPLETED').length;
+  return {
+    total: live.length,
+    todo: live.filter((o) => o.status === 'PENDING').length,
+    doing: live.filter((o) => o.status === 'IN_PROGRESS').length,
+    done,
+    percent: live.length ? Math.round((done / live.length) * 100) : 0,
+    overdue: days.filter((d) => d < 0).length,
+    dueToday: days.filter((d) => d === 0).length,
+    dueSoon: days.filter((d) => d === 1 || d === 2).length,
+    onTrack: days.filter((d) => d > 2).length,
+  };
+}

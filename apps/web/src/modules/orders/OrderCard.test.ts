@@ -45,8 +45,8 @@ describe('OrderCard', () => {
   });
 
   it('hides all actions for viewers and for closed orders', () => {
-    expect(card(order(), { canEdit: false }).findAll('button')).toHaveLength(0);
-    expect(card(order({ status: 'COMPLETED' })).findAll('button')).toHaveLength(0);
+    expect(card(order(), { canEdit: false }).findAll('button').map((b) => b.text())).toEqual(['Steel bracket']); // only the open-details title
+    expect(card(order({ status: 'COMPLETED' })).findAll('button').map((b) => b.text())).toEqual(['Steel bracket']);
   });
 });
 
@@ -64,5 +64,56 @@ describe('OrderBoard', () => {
     const cancelled = order({ id: 'o3', code: 'PO-3', status: 'CANCELLED' });
     expect(mount(OrderBoard, { props: { ...props, orders: [cancelled] } }).text()).not.toContain('PO-3');
     expect(mount(OrderBoard, { props: { ...props, showCancelled: true, orders: [cancelled] } }).text()).toContain('PO-3');
+  });
+});
+
+describe('OrderCard opening and dragging', () => {
+  it('opens the details when the title is clicked', async () => {
+    const w = card(order());
+    await w.get('h3 button').trigger('click');
+    expect(w.emitted('open')![0]![0]).toMatchObject({ id: 'o1' });
+  });
+
+  it('is draggable only for editors on open orders, and shows a grip', () => {
+    expect(card(order()).get('article').attributes('draggable')).toBe('true');
+    expect(card(order()).find('[data-grip]').exists()).toBe(true);
+    expect(card(order(), { canEdit: false }).get('article').attributes('draggable')).toBe('false');
+    expect(card(order({ status: 'COMPLETED' })).get('article').attributes('draggable')).toBe('false');
+  });
+});
+
+describe('OrderBoard drag and drop', () => {
+  const props = { savingIds: new Set<string>(), canEdit: true, showCancelled: false };
+  const boardWith = (orders: OrderDto[]) => mount(OrderBoard, { props: { ...props, orders } });
+  const column = (w: ReturnType<typeof boardWith>, title: string) => w.findAll('section').find((s) => s.get('h2').text().startsWith(title))!;
+
+  it('moves an order when dropped on the next column', async () => {
+    const w = boardWith([order()]);
+    await w.get('article').trigger('dragstart');
+    await column(w, 'Doing').trigger('drop');
+    expect(w.emitted('change-status')![0]).toEqual([expect.objectContaining({ id: 'o1' }), 'IN_PROGRESS']);
+  });
+
+  it('refuses a drop the lifecycle does not allow (To do straight to Done)', async () => {
+    const w = boardWith([order()]);
+    await w.get('article').trigger('dragstart');
+    await column(w, 'Done').trigger('drop');
+    expect(w.emitted('change-status')).toBeUndefined();
+  });
+
+  it('tells the person where the card will land while dragging', async () => {
+    const w = boardWith([order()]);
+    await w.get('article').trigger('dragstart');
+    await column(w, 'Doing').trigger('dragover');
+    expect(column(w, 'Doing').text()).toContain('Drop here to move Steel bracket to Doing');
+    await w.get('article').trigger('dragend');
+    expect(w.text()).not.toContain('Drop here');
+  });
+
+  it('ignores drops for viewers', async () => {
+    const w = mount(OrderBoard, { props: { ...props, canEdit: false, orders: [order()] } });
+    await w.get('article').trigger('dragstart');
+    await column(w, 'Doing').trigger('drop');
+    expect(w.emitted('change-status')).toBeUndefined();
   });
 });
