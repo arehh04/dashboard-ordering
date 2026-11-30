@@ -34,7 +34,7 @@ Status key: **Done**, **Partial** (built with a stated gap), **Not done**.
 |---|---|---|---|---|
 | O-1 | Authentication | Done | JWT (15 min), Argon2id, login throttling, role matrix (`manager`, `viewer`) | `auth.service.test.ts`, `orders.e2e.test.ts` (roles, rate limit) |
 | O-2 | An AI feature | Done | Assistant with propose then confirm ([ADR-0003](adr/0003-assistant-propose-then-confirm.md)); explainable priority score ([ADR-0006](adr/0006-explainable-priority-not-ml.md)) | `agent.service.test.ts`, `agent.e2e.test.ts`, `mock-model.provider.test.ts`, `priority.test.ts` |
-| O-3 | Deployment | Partial | Docker Compose runs end to end; Vercel and Render configs written, not yet deployed | Manual Compose smoke test |
+| O-3 | Deployment | Done | Web on Vercel (https://product-erp-zeta.vercel.app), API on Render from `render.yaml`; Docker Compose locally | Checked live: health, sign-in, CORS, board, status change with Undo, history |
 
 ## Added requirements (my own, for an ERP that SuDu would ship)
 
@@ -52,6 +52,6 @@ These are not in the brief. Each one exists because a production-order module in
 
 ## Known gaps
 
-- O-3 is partial until the Vercel and Render deploys are run.
+- The hosted demo runs on free tiers: the API sleeps when idle and resets its data on restart.
 - No browser end-to-end suite (Playwright). Flows were checked by hand in a browser.
 - Order fields (product, quantity, due date) cannot be edited after creation; only status changes. The brief asks only for status updates.

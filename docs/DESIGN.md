@@ -360,7 +360,7 @@ Traced requirement by requirement, with the proving test for each, in [REQUIREME
 - [x] AI usage: [AI-WORKFLOW.md](AI-WORKFLOW.md)
 - [x] Schema and seed data
 - [x] Optional: JWT, explainable priority score
-- [ ] Optional: hosted deployment (configs ready, not yet run)
+- [x] Optional: hosted deployment (web on Vercel, API on Render)
 
 ## 18. Revision notes
 

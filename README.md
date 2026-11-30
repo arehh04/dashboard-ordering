@@ -4,7 +4,7 @@ A production-order module for an AI-native ERP. Planners see every order on a bo
 
 Built as the SuDu AI senior full-stack pre-task.
 
-**Live demo:** not deployed yet (configs ready, see [Deployment](#deployment)). Run it locally in one command: `docker compose up --build`.
+**Live demo:** [product-erp-zeta.vercel.app](https://product-erp-zeta.vercel.app) (sign in as `manager@acme.test` / `Passw0rd!demo`). API: [dashboard-ordering-api.onrender.com/api/health](https://dashboard-ordering-api.onrender.com/api/health). Hosted on free tiers: the first request after a quiet spell can take about a minute while the API wakes, and demo data resets on restart. Locally: `docker compose up --build`.
 
 ![The order board: assistant, progress strip, and the detail panel](docs/screenshots/order-panel.png)
 
@@ -20,7 +20,7 @@ Where to find the evidence for each of SuDu's criteria:
 | 4. Testing | [Testing](#4-testing) | **243 tests**: contracts 19, API 136, web 88. A repository contract suite runs against both the fake and real SQLite; concurrency and tenant-isolation tests |
 | 5. Documentation | [Documentation map](#5-documentation-map) | Stakeholder paragraph, [API.md](docs/API.md), [UI.md](UI.md), [DESIGN.md](docs/DESIGN.md), diagrams, [AI-WORKFLOW.md](docs/AI-WORKFLOW.md) |
 | 6. Leadership and ownership | [Decisions](#6-decisions-and-ownership) | 10 [decision records](docs/adr/README.md) with rejected alternatives, a design review that changed the plan, open questions for SuDu |
-| 7. Bonus | [Bonus features](#7-bonus-features) | JWT auth with roles, an AI assistant with propose then confirm, explainable priority, multi-tenancy, audit trail, ERP adapter, Docker |
+| 7. Bonus | [Bonus features](#7-bonus-features) | Live deployment (Vercel + Render), JWT auth with roles, an AI assistant with propose then confirm, explainable priority, multi-tenancy, audit trail, ERP adapter, Docker |
 
 ## Quick start
 
@@ -183,7 +183,7 @@ The strategy: keep business rules in pure functions and test them exhaustively; 
 
 Work was test-first: a failing test, watched to fail, then the smallest change. Bugs caught that way before reaching a browser include a crash on number inputs, rate-limit errors reported as 500, and a progress strip that would have been wrong for tenants with more than 100 orders.
 
-**Not covered:** browser end-to-end tests (Playwright is the next step; flows were checked by hand at desktop and phone widths), load tests, automated accessibility audits, and the hosted deployment.
+**Not covered:** browser end-to-end tests (Playwright is the next step; flows were checked by hand at desktop and phone widths), load tests, and automated accessibility audits. The hosted deployment was checked by hand after deploying (see [Deployment](#deployment)).
 
 ## 5. Documentation map
 
@@ -237,7 +237,7 @@ The decisions that shape this codebase are written down with what was rejected a
 - **Automation measure.** Orders record their source (`MANUAL`, `AGENT`, `LEGACY_SYNC`), and the board shows the share created by the assistant.
 - **Audit trail** of every change, by person or assistant, shown as History in the order panel.
 - **Legacy ERP adapter** (anti-corruption layer, stub with tests) and a strangler-fig rollout plan.
-- **Docker Compose** for a one-command run; Vercel and Render configs for hosting.
+- **Live deployment.** Web on Vercel, API on Render from `render.yaml` (Blueprint, so settings live in the repo), plus Docker Compose for a one-command local run.
 
 ## Technical choices
 
@@ -265,13 +265,15 @@ The decisions that shape this codebase are written down with what was rejected a
 
 ## Deployment
 
-Not deployed yet. Prepared configuration:
+| Part | Where | Config |
+|---|---|---|
+| Web | Vercel: [product-erp-zeta.vercel.app](https://product-erp-zeta.vercel.app) | Project root `apps/web`, `apps/web/vercel.json`; `VITE_API_URL` points at the API |
+| API | Render: [dashboard-ordering-api.onrender.com](https://dashboard-ordering-api.onrender.com/api/health) | [`render.yaml`](render.yaml) Blueprint (Docker, free plan, generated `JWT_SECRET`, `CORS_ORIGINS` set to the web origin) |
+| Local | Docker Compose | `docker compose up --build`, web on :8080, nginx proxies `/api` |
 
-- **Web:** Vercel, project root `apps/web`, `apps/web/vercel.json`; set `VITE_API_URL` to the API URL.
-- **API:** Render using `render.yaml` (Docker); set `CORS_ORIGINS` to the web origin. The free tier's disk is ephemeral, so the demo reseeds on start.
-- **Local:** `docker compose up --build` (web on :8080, nginx proxies `/api`).
+Verified after deploying: health check, sign-in from the live site, CORS limited to the web origin (other origins are refused), board and summary loading, a status change with Undo, and the order history, with no browser console errors.
 
-A production ERP deployment would add an orchestrated container platform, managed PostgreSQL with tested backups, a secrets manager, migrations in CI/CD, monitoring and alerting, and private networking to the customer's ERP ([DESIGN.md §15](docs/DESIGN.md#15-deployment)).
+This is a demo topology. The free API instance sleeps when idle and its SQLite file is ephemeral, so the demo reseeds on every start. A production ERP deployment would add an orchestrated container platform, managed PostgreSQL with tested backups, a secrets manager, migrations in CI/CD, monitoring and alerting, and private networking to the customer's ERP ([DESIGN.md §15](docs/DESIGN.md#15-deployment)).
 
 ## Project layout
 
@@ -286,7 +288,7 @@ UI.md                    UI and UX brief
 AGENTS.md, CLAUDE.md     Rules for AI coding assistants
 infrastructure/          Dockerfiles, nginx config, deployment notes
 docker-compose.yml       One-command local run
-render.yaml              API hosting config
+render.yaml              API hosting (Render Blueprint)
 ```
 
 ## AI usage
