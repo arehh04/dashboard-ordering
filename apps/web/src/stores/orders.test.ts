@@ -50,7 +50,7 @@ describe('orders store', () => {
     store.status = 'IN_PROGRESS';
     store.q = 'gear';
     await store.load();
-    expect(mocked.listOrders).toHaveBeenCalledWith(expect.objectContaining({ status: 'IN_PROGRESS', q: 'gear', page: 1, pageSize: 10 }));
+    expect(mocked.listOrders).toHaveBeenCalledWith(expect.objectContaining({ status: 'IN_PROGRESS', q: 'gear', page: 1, pageSize: 100 }));
   });
 
   it('exposes a readable error when loading fails', async () => {
@@ -131,5 +131,14 @@ describe('orders store', () => {
     await store.applyFilters({ status: 'COMPLETED' });
     expect(store.page).toBe(1);
     expect(mocked.listOrders).toHaveBeenCalledWith(expect.objectContaining({ status: 'COMPLETED', page: 1 }));
+  });
+
+  it('loads the whole board (up to 100) in board view and 10 per page in list view', async () => {
+    mocked.listOrders.mockResolvedValue(page([order()]));
+    const store = useOrdersStore();
+    await store.setView('board');
+    expect(mocked.listOrders).toHaveBeenLastCalledWith(expect.objectContaining({ pageSize: 100, page: 1 }));
+    await store.setView('list');
+    expect(mocked.listOrders).toHaveBeenLastCalledWith(expect.objectContaining({ pageSize: 10, page: 1 }));
   });
 });

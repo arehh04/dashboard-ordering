@@ -1,4 +1,25 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-paper: #fffbf5;
+  --color-card: #ffffff;
+  --color-ink: #06390c;
+  --color-ink-soft: #3f5e48;
+  --color-line: #e8e0d0;
+  --color-brand: #047857;
+  --color-brand-dark: #065f46;
+  --color-brand-tint: #e6f3ec;
+  --color-warn: #b45309;
+  --color-warn-tint: #fef3c7;
+  --color-danger: #b42318;
+  --color-danger-tint: #fee4e2;
+}
+
 :root { color-scheme: light; }
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+body { @apply bg-paper text-ink antialiased; font-family: var(--font-sans); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift { transition: box-shadow 150ms ease, transform 150ms ease; }
+  .lift:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -8px rgb(6 57 12 / 0.25); }
+}

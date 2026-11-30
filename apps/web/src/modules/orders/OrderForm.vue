@@ -63,39 +63,39 @@ async function onSubmit() {
 }
 
 const describedBy = (field: Field) => (errors.value[field] ? `${INPUT_ID[field]}-error` : undefined);
-const inputClasses = 'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600 aria-[invalid=true]:border-rose-600';
+const inputClasses = 'mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-[invalid=true]:border-rose-600';
 </script>
 
 <template>
   <form class="space-y-4" novalidate aria-labelledby="create-heading" @submit.prevent="onSubmit">
-    <h2 id="create-heading" class="text-base font-semibold text-slate-900">New production order</h2>
+    <h2 id="create-heading" class="text-base font-semibold text-ink">New production order</h2>
 
     <div>
-      <label for="order-product" class="block text-sm font-medium text-slate-800">Product name</label>
+      <label for="order-product" class="block text-sm font-medium text-ink">Product name</label>
       <input id="order-product" v-model="form.productName" type="text" autocomplete="off" required maxlength="120" :class="inputClasses" :aria-invalid="errors.productName ? 'true' : undefined" :aria-describedby="describedBy('productName')" />
-      <p v-if="errors.productName" id="order-product-error" class="mt-1 text-sm text-rose-700">{{ errors.productName }}</p>
+      <p v-if="errors.productName" id="order-product-error" class="mt-1 text-sm text-danger">{{ errors.productName }}</p>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
-        <label for="order-quantity" class="block text-sm font-medium text-slate-800">Quantity</label>
+        <label for="order-quantity" class="block text-sm font-medium text-ink">Quantity</label>
         <input id="order-quantity" v-model="form.quantity" type="number" inputmode="numeric" min="1" step="1" required :class="inputClasses" :aria-invalid="errors.quantity ? 'true' : undefined" :aria-describedby="describedBy('quantity')" />
-        <p v-if="errors.quantity" id="order-quantity-error" class="mt-1 text-sm text-rose-700">{{ errors.quantity }}</p>
+        <p v-if="errors.quantity" id="order-quantity-error" class="mt-1 text-sm text-danger">{{ errors.quantity }}</p>
       </div>
       <div>
-        <label for="order-due" class="block text-sm font-medium text-slate-800">Due date</label>
+        <label for="order-due" class="block text-sm font-medium text-ink">Due date</label>
         <input id="order-due" v-model="form.dueDate" type="date" :min="today" required :class="inputClasses" :aria-invalid="errors.dueDate ? 'true' : undefined" :aria-describedby="describedBy('dueDate')" />
-        <p v-if="errors.dueDate" id="order-due-error" class="mt-1 text-sm text-rose-700">{{ errors.dueDate }}</p>
+        <p v-if="errors.dueDate" id="order-due-error" class="mt-1 text-sm text-danger">{{ errors.dueDate }}</p>
       </div>
     </div>
 
-    <p v-if="formError" role="alert" class="rounded-md bg-rose-50 p-3 text-sm text-rose-800">{{ formError }}</p>
+    <p v-if="formError" role="alert" class="rounded-md bg-danger-tint p-3 text-sm text-danger">{{ formError }}</p>
 
     <div class="flex items-center gap-3">
-      <button type="submit" :disabled="saving" class="rounded-md bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60">
+      <button type="submit" :disabled="saving" class="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60">
         {{ saving ? 'Creating…' : 'Create order' }}
       </button>
-      <p role="status" class="text-sm text-emerald-800">{{ success }}</p>
+      <p role="status" class="text-sm text-brand-dark">{{ success }}</p>
     </div>
   </form>
 </template>

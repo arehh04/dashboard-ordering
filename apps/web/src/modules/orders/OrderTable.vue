@@ -11,14 +11,14 @@ const scoreTone = (score: number) => (score >= 75 ? 'bg-rose-600' : score >= 50 
 </script>
 
 <template>
-  <p v-if="orders.length === 0" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-slate-600">
+  <p v-if="orders.length === 0" class="rounded-lg border border-dashed border-line p-8 text-center text-ink-soft">
     No orders match your filters.
   </p>
 
-  <div v-else class="overflow-hidden rounded-lg border border-slate-200 bg-white">
+  <div v-else class="overflow-hidden rounded-lg border border-line bg-white">
     <table class="w-full text-left text-sm" role="table">
       <caption class="sr-only">Production orders, sorted as selected. Use the action buttons to change an order's status.</caption>
-      <thead class="hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-600 md:table-header-group" role="rowgroup">
+      <thead class="hidden bg-slate-50 text-xs uppercase tracking-wide text-ink-soft md:table-header-group" role="rowgroup">
         <tr role="row">
           <th scope="col" class="px-4 py-3 font-semibold" role="columnheader">Order ID</th>
           <th scope="col" class="px-4 py-3 font-semibold" role="columnheader">Product</th>
@@ -33,7 +33,7 @@ const scoreTone = (score: number) => (score >= 75 ? 'bg-rose-600' : score >= 50 
         <tr
           v-for="order in orders"
           :key="order.id"
-          class="block border-t border-slate-200 p-3 first:border-t-0 md:table-row md:p-0"
+          class="block border-t border-line p-3 first:border-t-0 md:table-row md:p-0"
           :class="{ 'opacity-60': savingIds.has(order.id) }"
           :aria-busy="savingIds.has(order.id)"
           role="row"
@@ -57,7 +57,7 @@ const scoreTone = (score: number) => (score >= 75 ? 'bg-rose-600' : score >= 50 
                 </span>
                 <span class="text-xs font-semibold tabular-nums">{{ order.priority.score }}</span>
               </span>
-              <span class="text-xs text-slate-600">{{ order.priority.reasons.join(' · ') }}</span>
+              <span class="text-xs text-ink-soft">{{ order.priority.reasons.join(' · ') }}</span>
             </div>
           </td>
           <td v-if="canEdit" class="flex flex-wrap gap-2 py-2 md:table-cell md:px-4 md:py-3" role="cell" data-label="Actions">
@@ -65,7 +65,7 @@ const scoreTone = (score: number) => (score >= 75 ? 'bg-rose-600' : score >= 50 
               v-for="to in nextStatuses(order.status)"
               :key="to"
               type="button"
-              class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+              class="rounded-md border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
               :aria-label="actionLabel(order.status, to, order.code)"
               :disabled="savingIds.has(order.id)"
               @click="emit('change-status', order, to)"

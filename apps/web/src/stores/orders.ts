@@ -10,7 +10,8 @@ export const useOrdersStore = defineStore('orders', () => {
   const items = ref<OrderDto[]>([]);
   const total = ref(0);
   const page = ref(1);
-  const pageSize = ref(10);
+  const view = ref<'board' | 'list'>('board');
+  const pageSize = ref(100); // board shows everything at once; list view pages at 10
   const status = ref<OrderStatus | ''>('');
   const q = ref('');
   const sort = ref<ListOrdersQuery['sort']>('priority');
@@ -39,6 +40,13 @@ export const useOrdersStore = defineStore('orders', () => {
     if (next.status !== undefined) status.value = next.status;
     if (next.q !== undefined) q.value = next.q;
     if (next.sort !== undefined) sort.value = next.sort;
+    page.value = 1;
+    await load();
+  }
+
+  async function setView(next: 'board' | 'list') {
+    view.value = next;
+    pageSize.value = next === 'board' ? 100 : 10;
     page.value = 1;
     await load();
   }
@@ -83,5 +91,5 @@ export const useOrdersStore = defineStore('orders', () => {
     error.value = null;
   };
 
-  return { items, total, page, pageSize, status, q, sort, loading, error, savingIds, load, applyFilters, goToPage, create, changeStatus, dismissError };
+  return { items, total, page, pageSize, view, status, q, sort, loading, error, savingIds, load, applyFilters, setView, goToPage, create, changeStatus, dismissError };
 });
