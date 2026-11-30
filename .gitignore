@@ -4,3 +4,8 @@ dist/
 *.sqlite
 *.db
 .DS_Store
+coverage/
+*.log
+.pnpm-store/
+tmp/
+.playwright-mcp/
