@@ -21,7 +21,8 @@ When two of these disagree, the higher one wins and the lower one is a bug to fi
 
 ```bash
 pnpm dev                                      # API :3000 and web :5173
-pnpm test                                     # contracts + api + web
+pnpm test                                     # contracts + api + web (unit and API)
+pnpm e2e                                      # browser tests with a mocked API; screenshots in apps/e2e/screenshots
 pnpm --filter @dashboard/web exec vue-tsc --noEmit
 pnpm --filter @dashboard/web build
 docker compose up --build                     # whole stack on :8080
@@ -41,7 +42,7 @@ docker compose up --build                     # whole stack on :8080
 1. Find the requirement in REQUIREMENTS.md, or add one if the change is new.
 2. Write the failing test first, and watch it fail for the right reason.
 3. Make the smallest change that passes. Keep module imports one-way (`common` imports no module).
-4. Run the type check, all tests, and the build. Report the real output, including failures.
+4. Run the type check, all tests, the build, and `pnpm e2e` when a screen or interaction changed. Report the real output, including failures.
 5. Update whichever of REQUIREMENTS, API, UI.md, or an ADR the change touched, in the same change.
 
 ## Stop and ask the human

@@ -1,5 +1,7 @@
 # Production Order Dashboard
 
+[![CI](https://github.com/arehh04/dashboard-ordering/actions/workflows/ci.yml/badge.svg)](https://github.com/arehh04/dashboard-ordering/actions/workflows/ci.yml)
+
 A production-order module for an AI-native ERP. Planners see every order on a board (To do, Doing, Done), drag cards to move them, click one for details and history, and can simply tell the assistant what they need, with a confirm step before anything changes. Vue 3 and Pinia on the front, NestJS and Prisma behind, one set of shared Zod contracts in between.
 
 Built as the SuDu AI senior full-stack pre-task.
@@ -17,7 +19,7 @@ Where to find the evidence for each of SuDu's criteria:
 | 1. Code quality | [Code quality](#2-code-quality) | Layered modules with one-way imports, ports and adapters, one shared contracts package, no duplicated rules |
 | 2. Functionality | [Functionality](#1-functionality) | List, create, update status (button, drag and drop, panel, assistant); every requirement traced to a test in [REQUIREMENTS.md](docs/REQUIREMENTS.md) |
 | 3. Scalability | [Scalability](#3-scalability) | Tenant-led indexes, paging caps, compare-and-set locking, database-side summary ([ADR-0008](docs/adr/0008-server-side-summary.md)), extraction path |
-| 4. Testing | [Testing](#4-testing) | **243 tests**: contracts 19, API 136, web 88. A repository contract suite runs against both the fake and real SQLite; concurrency and tenant-isolation tests |
+| 4. Testing | [Testing](#4-testing) | **245 unit and API tests** (contracts 19, API 136, web 90) plus **25 browser tests** (Playwright, with screenshots) that run in [CI](.github/workflows/ci.yml) on every push. A repository contract suite runs against both the fake and real SQLite; concurrency and tenant-isolation tests |
 | 5. Documentation | [Documentation map](#5-documentation-map) | Stakeholder paragraph, [API.md](docs/API.md), [UI.md](UI.md), [DESIGN.md](docs/DESIGN.md), diagrams, [AI-WORKFLOW.md](docs/AI-WORKFLOW.md) |
 | 6. Leadership and ownership | [Decisions](#6-decisions-and-ownership) | 10 [decision records](docs/adr/README.md) with rejected alternatives, a design review that changed the plan, open questions for SuDu |
 | 7. Bonus | [Bonus features](#7-bonus-features) | Live deployment (Vercel + Render), JWT auth with roles, an AI assistant with propose then confirm, explainable priority, multi-tenancy, audit trail, ERP adapter, Docker |
@@ -50,7 +52,7 @@ cd apps/api && npx prisma generate && npx prisma db push && npx ts-node prisma/s
 pnpm dev        # API on :3000, web on :5173 (web proxies /api)
 ```
 
-**Tests:** `pnpm test`.
+**Tests:** `pnpm test` (unit and API) and `pnpm e2e` (browser; first time only: `pnpm --filter @dashboard/e2e browsers`).
 
 ## For stakeholders: automating 80% of routine work
 
@@ -166,7 +168,7 @@ flowchart LR
 
 ## 4. Testing
 
-**243 automated tests, all passing:** contracts 19, API 136, web 88 (`pnpm test`).
+**245 unit and API tests plus 25 browser tests, all passing:** contracts 19, API 136, web 90 (`pnpm test`), and 25 Playwright tests (`pnpm e2e`).
 
 The strategy: keep business rules in pure functions and test them exhaustively; test services against an in-memory repository; prove the real repository against **the same contract suite**; test the HTTP surface end to end against a real temporary SQLite database; keep UI tests about behaviour a person would notice.
 
@@ -180,10 +182,15 @@ The strategy: keep business rules in pure functions and test them exhaustively; 
 | Assistant | Propose never writes; confirm is single-use (also under concurrent confirms); wrong person, wrong tenant, expired and stale proposals refused; untrusted model output rejected |
 | Legacy adapter | Status and identifier mapping, rejection of unmappable rows, error translation |
 | Web | Store (load, optimistic update, rollback, conflict refresh, summary refresh and failure), board drag and drop (legal drops only, drop hints, viewers), card, detail panel (history wording, steps, Escape), Undo and cancel-confirm logic, progress strip (text alternative), form ARIA wiring, assistant confirm step |
+| Browser (Playwright, mocked API) | Real Chromium driving the real Vue app: sign in and out, viewer is read-only, board and progress numbers, Start and Undo (with the `If-Match` version sent), real mouse drag and drop (legal and blocked), cancel confirm, a 409 rolling the card back, detail panel and history, create-order validation, the assistant's propose then confirm, and the phone layout at 390px |
 
-Work was test-first: a failing test, watched to fail, then the smallest change. Bugs caught that way before reaching a browser include a crash on number inputs, rate-limit errors reported as 500, and a progress strip that would have been wrong for tenants with more than 100 orders.
+**Browser tests.** They live in [`apps/e2e`](apps/e2e). The API is replaced by [`support/mock-api.ts`](apps/e2e/support/mock-api.ts), a small if/else stand-in with five orders in memory, so the tests need no database or server, run in about 20 seconds, and can force failures (a 409, a validation error) on demand. The mock is not a second copy of the business rules (those are proved by the API's own tests); it only mirrors the lifecycle the UI already follows, and a test fails if the page calls an endpoint the mock does not know. Each test saves numbered screenshots of its steps to `apps/e2e/screenshots/`, and failures keep a trace and video; both are uploaded as the `e2e-report` artifact on every CI run, so a reviewer can look without running anything.
 
-**Not covered:** browser end-to-end tests (Playwright is the next step; flows were checked by hand at desktop and phone widths), load tests, and automated accessibility audits. The hosted deployment was checked by hand after deploying (see [Deployment](#deployment)).
+**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): two jobs on every push to `main` and every pull request. `checks` installs from the lockfile, builds everything (contracts, Prisma client, API type check and build, web type check and build) and runs `pnpm test`. `e2e` installs Chromium and runs `pnpm e2e`.
+
+Work was test-first: a failing test, watched to fail, then the smallest change. Bugs caught that way before reaching a browser include a crash on number inputs, rate-limit errors reported as 500, and a progress strip that would have been wrong for tenants with more than 100 orders. The browser suite then found one that unit tests could not: after pressing Mark done in the detail panel, the focused button disappears and Escape stopped closing the panel. It was fixed with a unit test first, and the listener now sits on the document.
+
+**Not covered:** the browser tests run against the mock API, not the real one (the real API is covered by its own HTTP tests, and the live site was checked by hand after deploying, see [Deployment](#deployment)); there is no Firefox or Safari run, no load test, and no automated accessibility audit.
 
 ## 5. Documentation map
 
@@ -250,6 +257,8 @@ The decisions that shape this codebase are written down with what was rejected a
 | Prisma on SQLite | Zero-setup demo with real SQL and constraints; Postgres is the target. |
 | Argon2id, `@nestjs/jwt`, `@fastify/rate-limit`, `@fastify/cors` | Current password hashing, short-lived tokens, login limits, an explicit origin allow-list. |
 | Jest (API), Vitest and Vue Test Utils (web) | Fast unit and integration tests; real-database tests for the repository. |
+| Playwright (`apps/e2e`) | Real-browser tests of the flows a person uses, with screenshots; a mocked API keeps them fast and repeatable. |
+| GitHub Actions | Type check, build, all tests and the browser suite on every push. |
 | pnpm workspaces, Docker Compose | Shared contracts without publishing; the same environment for every reviewer. |
 
 ## Assumptions and known limitations
@@ -282,7 +291,9 @@ apps/web                 Vue 3 dashboard (modules/orders, stores, services)
 apps/api                 NestJS API (modules: orders, users, agent, legacy-erp)
   prisma/                schema and seed
   test/                  end-to-end tests, repository contract suite, test doubles
+apps/e2e                 Playwright browser tests, mock API, screenshots (generated)
 packages/contracts       Shared Zod schemas, types and the order lifecycle
+.github/workflows        CI: build, tests, browser tests
 docs/                    REQUIREMENTS, API, DESIGN, ADRs, AI-WORKFLOW, diagrams, screenshots
 UI.md                    UI and UX brief
 AGENTS.md, CLAUDE.md     Rules for AI coding assistants

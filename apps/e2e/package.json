@@ -1,0 +1,18 @@
+{
+  "name": "@dashboard/e2e",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "e2e": "node -e \"import('node:fs').then((fs) => fs.rmSync('screenshots', { recursive: true, force: true }))\" && playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report",
+    "browsers": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@dashboard/contracts": "workspace:*",
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3"
+  }
+}

@@ -45,7 +45,7 @@ To be clear about timing: DESIGN.md and UI.md drove the work while it happened. 
 | **Design before code, reviewed by a person** | DESIGN.md v1 was reviewed by me before any code. My review changed several things, listed in section 4. |
 | **Test-first** | Most features started as a failing test that was watched to fail. Examples: the board's drag and drop rules, the server-side summary, the order panel. The README's testing section lists two bugs this caught before a browser ever saw them. |
 | **One source of truth the AI cannot drift from** | Validation and the lifecycle live in `packages/contracts`. When the assistant built drag and drop, it reused `ORDER_TRANSITIONS` instead of inventing UI rules. |
-| **Evidence before claims** | "Done" meant type check, the full test suite, and the build were run and their output read. UI work was also checked in a real browser at desktop and phone widths. Where something was not verified, the report said so. |
+| **Evidence before claims** | "Done" meant type check, the full test suite, and the build were run and their output read. UI work is covered by browser tests with screenshots of each step, and the same checks run in CI. Where something was not verified, the report said so. |
 | **Visual options before building** | For the UI redesign the assistant produced a mockup canvas with three themes and three UX approaches. I chose the Fresh theme, and only that was built. |
 | **Human gates** | The assistant could not commit, push, or deploy on its own. I approved or ran each one. |
 | **Audit against the brief** | Before submission the assistant audited the repo against SuDu's seven criteria. That audit found and fixed a real scaling bug (section 5). |
@@ -76,3 +76,4 @@ To be clear about timing: DESIGN.md and UI.md drove the work while it happened. 
 | The progress strip counted only the 100 loaded orders, so it would be wrong for bigger tenants | Audit against the scalability criterion | Server-side `GET /orders/summary` ([ADR-0008](adr/0008-server-side-summary.md)) |
 | A test helper returned a function from `beforeEach`, which Vitest runs as teardown, so tests failed after passing | The test run | Block body, with a comment explaining why |
 | The mockup promised Undo after Mark done | Checking the mockup against the lifecycle | Not built, and recorded in ADR-0009 |
+| Escape stopped closing the order panel after Mark done, because the focused button disappeared and the key handler lived on the panel | The Playwright browser suite (a real keyboard in a real browser); every unit test had passed | Failing unit test first, then one document-level listener that leaves Escape to an open dialog |

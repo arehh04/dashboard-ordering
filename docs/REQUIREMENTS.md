@@ -14,7 +14,7 @@ Status key: **Done**, **Partial** (built with a stated gap), **Not done**.
 | F-2 | Create an order: product name, numeric quantity, date picker | Done | `POST /api/orders`; `OrderForm.vue` in `NewOrderDialog.vue` (native date input); or the assistant ("Create an order for 200 brackets due Friday") | `OrderForm.test.ts`, `order.service.test.ts` (create), `orders.e2e.test.ts`, `agent.e2e.test.ts` |
 | F-3 | Update status (toggle Pending ⇄ In Progress) | Done | `PATCH /api/orders/:id` with `If-Match`; card button, drag and drop, panel steps, list buttons, assistant | `order-state-machine.test.ts`, `orders.e2e.test.ts` (409s), `OrderCard.test.ts` (drag and drop), `boardActions.test.ts`, `OrderPanel.test.ts` |
 | F-4 | Input validation and error handling | Done | Shared Zod schemas in `packages/contracts`; one error shape; `AppExceptionFilter` | `contracts/src/order.test.ts`, `orders.e2e.test.ts` (validation details, malformed JSON, error shape) |
-| F-5 | Responsive and accessible UI | Done | Board columns reflow to one column; panel becomes a full-screen sheet on phones; labels, `aria-live`, focus management, text plus glyph (never colour alone) | `OrderForm.test.ts` (ARIA wiring), `ProgressSummary.test.ts` (text alternative), `OrderPanel.test.ts` (Escape, focus). Phone width checked by hand at 390px |
+| F-5 | Responsive and accessible UI | Done | Board columns reflow to one column; panel becomes a full-screen sheet on phones; labels, `aria-live`, focus management, text plus glyph (never colour alone) | `OrderForm.test.ts` (ARIA wiring), `ProgressSummary.test.ts` (text alternative), `OrderPanel.test.ts` (Escape, focus), `phone.spec.ts` (390px: no sideways scroll, full-screen sheet) |
 | F-6 | Pinia state management | Done | `stores/orders.ts` (optimistic update with rollback, conflict refresh, summary), `stores/auth.ts` | `orders.test.ts`, `auth.test.ts` |
 | F-7 | A database with schema and seed data | Done | Prisma on SQLite: `apps/api/prisma/schema.prisma`, `prisma/seed.ts` | Repository contract suite runs against real SQLite (`prisma-order.repository.test.ts`) |
 
@@ -22,8 +22,9 @@ Status key: **Done**, **Partial** (built with a stated gap), **Not done**.
 
 | ID | Requirement | Status | Where | Proved by |
 |---|---|---|---|---|
-| T-1 | At least two backend unit tests; frontend tests optional | Done | 243 tests: contracts 19, API 136, web 88 | `pnpm test` |
+| T-1 | At least two backend unit tests; frontend tests optional | Done | 245 tests: contracts 19, API 136, web 90 | `pnpm test` |
 | T-2 | A testing strategy | Done | [README › Testing](../README.md#4-testing) | |
+| T-3 | The main flows work in a real browser, repeatably, with evidence | Done | 25 Playwright tests in `apps/e2e` against a mocked API; screenshots of each step; run in CI (`.github/workflows/ci.yml`) | `pnpm e2e` |
 | D-1 | README: setup, tech choices, architecture, scalability, assumptions | Done | [README](../README.md) | |
 | D-2 | A paragraph for non-technical stakeholders on automating 80% of routine work | Done | [README › For stakeholders](../README.md#for-stakeholders-automating-80-of-routine-work) | |
 | D-3 | How AI was used | Done | [AI-WORKFLOW.md](AI-WORKFLOW.md) | |
@@ -53,5 +54,5 @@ These are not in the brief. Each one exists because a production-order module in
 ## Known gaps
 
 - The hosted demo runs on free tiers: the API sleeps when idle and resets its data on restart.
-- No browser end-to-end suite (Playwright). Flows were checked by hand in a browser.
+- The browser tests (Playwright) use a mocked API, so they prove the UI, not the UI plus the real API together. Only Chromium is run.
 - Order fields (product, quantity, due date) cannot be edited after creation; only status changes. The brief asks only for status updates.
