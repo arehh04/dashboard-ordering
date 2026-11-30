@@ -13,4 +13,4 @@ services:
       - key: DATABASE_URL
         value: file:/tmp/app.db   # ephemeral on the free tier: reseeded on every start
       - key: CORS_ORIGINS
-        sync: false               # set to the deployed web origin, e.g. https://your-app.vercel.app
+        value: https://product-erp-zeta.vercel.app   # the deployed web app; comma-separate to add more origins
