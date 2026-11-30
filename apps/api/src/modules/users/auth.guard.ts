@@ -1,15 +1,13 @@
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { FastifyRequest } from 'fastify';
-import { AppError } from './errors';
-import { RequestContext } from './request-context';
-import { AuthService } from '../modules/users/auth.service';
+import { AppError } from '../../common/errors';
+import { AuthedRequest } from '../../common/request-context';
+import { AuthService } from './auth.service';
 
 const PUBLIC = 'isPublic';
 export const Public = () => SetMetadata(PUBLIC, true);
 
-export type AuthedRequest = FastifyRequest & { ctx?: RequestContext };
-
+/** Lives in `users` (it needs AuthService), so `common` stays free of module imports. */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(

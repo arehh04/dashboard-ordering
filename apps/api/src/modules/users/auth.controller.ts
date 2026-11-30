@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { loginSchema } from '@dashboard/contracts';
-import { Public } from '../../common/auth.guard';
+import { Public } from './auth.guard';
 import { parse } from '../../common/zod';
 import { AuthService } from './auth.service';
 

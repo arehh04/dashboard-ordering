@@ -1,3 +1,5 @@
+import type { FastifyRequest } from 'fastify';
+
 export type Role = 'manager' | 'viewer';
 export type ActorType = 'USER' | 'AGENT';
 
@@ -8,3 +10,6 @@ export interface RequestContext {
   role: Role;
   actorType: ActorType;
 }
+
+/** A request after the auth guard has attached the verified caller. */
+export type AuthedRequest = FastifyRequest & { ctx?: RequestContext };

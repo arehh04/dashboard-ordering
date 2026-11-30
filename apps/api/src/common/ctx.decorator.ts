@@ -1,7 +1,6 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { AppError } from './errors';
-import { AuthedRequest } from './auth.guard';
-import { RequestContext } from './request-context';
+import { AuthedRequest, RequestContext } from './request-context';
 
 /** The verified caller (tenant, user, role). Only ever comes from the token. */
 export const Ctx = createParamDecorator((_data: unknown, context: ExecutionContext): RequestContext => {
