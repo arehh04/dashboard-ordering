@@ -2,7 +2,7 @@
 
 This file is the design brief for `apps/web`. Edit it to change the direction (layout, colour, UX, wording). Then ask for the change to be made to match. The code is the implementation; this file is the intent. Where the two disagree, this file wins and the code gets fixed.
 
-Last aligned with the code: Fresh theme, drag and drop, order detail panel, undo toast and first-visit tips.
+Last aligned with the code: Fresh theme, drag and drop, order detail panel, undo toast, first-visit tips, server-side progress summary.
 
 ---
 
@@ -96,10 +96,11 @@ Rules:
 - Up to 100 orders load. Cards inside a column follow the API priority order.
 
 ### Progress summary (`ProgressSummary.vue`)
-- Ring: share of orders that are Done (cancelled orders are left out). Centre says the percent; next to it "2 of 9 done" and "7 still open".
-- Stacked bar: To do, Doing and Done widths by share, with a legend of counts. Widths animate unless reduced motion is on.
-- Due chips for open orders only: overdue, due today, due in 1 to 2 days, on track. Chips with zero are hidden. Finished orders are never late.
-- Numbers come from the orders loaded on the board (up to 100). Text and `aria-label` repeat everything the shapes show.
+- Numbers come from `GET /api/orders/summary`, counted by the server for the whole tenant, so they are right however many orders exist and do not change with the search box. The store refreshes them after loads and status changes; if the call fails the strip is hidden and the board still works.
+- Ring: share of orders that are Done (cancelled orders are left out). Next to it: "3 of 10 done" and "7 still open".
+- Stacked bar: To do, Doing and Done widths by share, with a legend of counts, plus "N% created by the assistant" (the automation measure).
+- Due chips for open orders only: overdue, due today, due in 1 to 2 days, on track. Zero chips are hidden. Finished orders are never late.
+- Text and `aria-label` repeat everything the shapes show.
 
 ### Order detail panel (`OrderPanel.vue`)
 - Opens on card click: code, urgency, product, due line, a "Where is it?" three-step control (tap a step to move), quantity, due date, created date, "Why is it Urgent?" reasons (open orders only), and a History list from the order events API ("Created by you", "Moved to Doing by the assistant"; people other than you show as "a teammate").
@@ -115,6 +116,7 @@ Rules:
 - Focus lands on Product name. A Close button sits at the bottom.
 
 ### List view (`OrderTable.vue`)
+- Uses the same words as the board (To do, Doing, Done; Start, Mark done) and the same theme colours.
 - The original data table with status filter, sort, search and Previous/Next paging (10 per page).
 - Only for people who want to scan or sort many rows.
 

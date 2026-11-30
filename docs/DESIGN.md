@@ -64,7 +64,7 @@ packages/contracts       Shared Zod schemas and types
 packages/config          Shared lint/ts config (placeholder)
 infrastructure/docker    Dockerfiles, compose helpers
 infrastructure/deployment  Render/Vercel notes
-docs/                    This document, ADRs
+docs/                    This document, REQUIREMENTS, API, ADRs, AI-WORKFLOW
 ```
 
 Target-only modules (README, not code): `inventory`, `production`, `reporting`, `apps/ai-service` (Python/FastAPI).
@@ -155,6 +155,7 @@ Base path `/api`, JSON, JWT bearer (except login and health).
 | GET | `/orders` | viewer+ | List. Query: `status`, `q`, `page`, `pageSize` (max 100), `sort` |
 | POST | `/orders` | manager | Create |
 | PATCH | `/orders/:id` | manager | Change status. Body: `{ status }`, header `If-Match: <version>`. Enforced atomically: `UPDATE ... SET status, version = version + 1 WHERE id = ? AND tenantId = ? AND version = ?`; zero rows updated means `409 VERSION_CONFLICT`. The audit event is inserted in the same transaction. |
+| GET | `/orders/summary` | viewer+ | Tenant-wide counts by status, source and due bucket (added during the build, see section 19) |
 | GET | `/orders/:id/events` | viewer+ | Audit trail |
 | POST | `/agent/propose` | manager | Natural-language request → proposed action (no write) |
 | POST | `/agent/confirm` | manager | Execute a previously proposed action |
@@ -349,14 +350,17 @@ What a production ERP deployment would evaluate instead: containerised workloads
 
 ## 17. Deliverables checklist (from the brief)
 
-- [ ] Frontend: list, create, status update, responsive, accessible, Pinia
-- [ ] Backend: three endpoints, validation, error handling, DB
-- [ ] ≥ 2 backend tests; optional frontend test; testing strategy in README
-- [ ] README: setup, tech choices, architecture, scalability, assumptions
-- [ ] Stakeholder paragraph on automating 80% of routine operations
-- [ ] AI Usage Log (exact prompts, outputs, how they were used)
-- [ ] Schema and seed data
-- [ ] Optional: JWT, explainable priority score, deployment
+Traced requirement by requirement, with the proving test for each, in [REQUIREMENTS.md](REQUIREMENTS.md).
+
+- [x] Frontend: list, create, status update, responsive, accessible, Pinia
+- [x] Backend: three endpoints, validation, error handling, DB
+- [x] ≥ 2 backend tests; optional frontend test; testing strategy in README
+- [x] README: setup, tech choices, architecture, scalability, assumptions
+- [x] Stakeholder paragraph on automating 80% of routine operations
+- [x] AI usage: [AI-WORKFLOW.md](AI-WORKFLOW.md)
+- [x] Schema and seed data
+- [x] Optional: JWT, explainable priority score
+- [ ] Optional: hosted deployment (configs ready, not yet run)
 
 ## 18. Revision notes
 
@@ -380,3 +384,6 @@ These are the places where the code intentionally differs from, or sharpens, sec
 | Assistant provider (10) | `LlmModelProvider` optional | Only the deterministic `MockModelProvider` is built | No API key or LLM claims in the demo; the `ModelProvider` interface is the plug-in point. |
 | Web client structure (12) | `services/api` typed client | `services/http.ts` (fetch wrapper, `ApiError`) and `services/api.ts` | As designed. |
 | Frontend UI kit (12) | shadcn-vue only if free | Not used; Tailwind only | No time benefit. |
+| Dashboard summary (10, 12) | "Summary" screen; agent share "shown on the dashboard" | `GET /orders/summary`: indexed counts by status, source and due bucket, computed in the repository. The board's progress strip and "N% created by the assistant" read it | The first UI version counted the loaded page in the browser, which is wrong past 100 orders ([ADR-0008](adr/0008-server-side-summary.md)) |
+| Auth guard location (3) | Not specified | `AuthGuard` lives in `modules/users`; `common` imports no module | Removed a `common` ↔ `users` import cycle |
+| Frontend (12) | Table with create form and agent box | Board (To do / Doing / Done) with drag and drop, a detail panel with history, Undo toasts, a progress strip; the table remains as the List view | "Easy to use, not a standard ERP". The brief is in [UI.md](../UI.md); drag and drop follows the lifecycle ([ADR-0009](adr/0009-board-follows-the-lifecycle.md)) |
