@@ -67,15 +67,15 @@ pnpm test    # contracts + api + web
 
 | Requirement | Where |
 |---|---|
-| List orders: Order ID, Product, Quantity, Status, Due date | `apps/web/src/modules/orders/OrderTable.vue` |
+| List orders: Order ID, Product, Quantity, Status, Due date | Default **board** (To do, Doing, Done) with one card per order (`OrderBoard.vue`, `OrderCard.vue`), plus a **list** view with the full table (`OrderTable.vue`) |
 | Create order: product, numeric quantity, date picker | `OrderForm.vue` (native date input) |
-| Update status button | Row actions, only the transitions the lifecycle allows |
-| Responsive and accessible | Table stacks into cards on small screens; semantic table and caption, labelled controls, `aria-describedby` errors, `aria-live` status, visible focus, skip link, status shown as text plus glyph (not colour alone) |
+| Update status button | One obvious button per card (Start, Mark done); cancel and move-back sit under More. Only transitions the lifecycle allows are offered |
+| Responsive and accessible | The assistant is the front door (a plain-language box at the top, with a confirm step), and new orders open in a dialog. Board columns stack on small screens, and the list view's table stacks into cards; semantic table and caption, labelled controls, `aria-describedby` errors, `aria-live` status, visible focus, skip link, status shown as text plus glyph (not colour alone) |
 | Pinia state management | `stores/orders.ts` (optimistic updates with rollback), `stores/auth.ts` |
 | `GET/POST/PATCH /api/orders` | `apps/api/src/modules/orders` |
 | Validation and error handling | Shared Zod schemas; one error shape; correct status codes |
 | Database | SQLite via Prisma (schema in `apps/api/prisma/schema.prisma`, seed in `prisma/seed.ts`) |
-| Unit tests (2+ required) | 188 tests: see [Testing strategy](#testing-strategy) |
+| Unit tests (2+ required) | 195 tests: see [Testing strategy](#testing-strategy) |
 | JWT authentication (optional) | Argon2id, 15-minute tokens, login throttling, role checks |
 | Priority score (optional) | Explainable score from quantity and due date, returned with reasons |
 | Assistant (beyond the brief) | Propose, then confirm; see below |
@@ -274,7 +274,7 @@ Every error has the same shape:
 
 ## Testing strategy
 
-**188 automated tests**, all passing at the time of writing: contracts 19, API 132, web 37.
+**195 automated tests**, all passing at the time of writing: contracts 19, API 132, web 37.
 
 The approach: put business rules in pure functions that are cheap to test exhaustively, test the service layer against a fake repository, prove the real repository against the **same contract suite**, then test the HTTP surface end to end against a real (temporary) SQLite database. Keep UI tests few and about behaviour.
 
@@ -408,7 +408,7 @@ All of it adopted. It is why tenant isolation, stale-proposal protection and ato
 
 **Prompt 8: build**
 I approved v2 and asked it to start building.
-Output: contracts, API, auth, assistant, legacy-adapter stub, web app and Docker setup, test-first (188 tests).
+Output: contracts, API, auth, assistant, legacy-adapter stub, web app and Docker setup, test-first (195 tests).
 I checked behaviour through the test results, the running app and the reviews of its output.
 
 **Prompts 9 to 11: commit and push**
