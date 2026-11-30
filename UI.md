@@ -105,7 +105,7 @@ Rules:
 ### Order detail panel (`OrderPanel.vue`)
 - Opens on card click: code, urgency, product, due line, a "Where is it?" three-step control (tap a step to move), quantity, due date, created date, "Why is it Urgent?" reasons (open orders only), and a History list from the order events API ("Created by you", "Moved to Doing by the assistant"; people other than you show as "a teammate").
 - Footer: one main button (Start or Mark done) and a red Cancel order link. Viewers and closed orders see no actions.
-- Esc or the close button closes it. Focus moves to the product heading on open.
+- Esc or the close button closes it. Esc works from anywhere on the page, even after the focused button is gone (for example after Mark done), unless a dialog is open, which keeps Esc for itself. Focus moves to the product heading on open.
 
 ### Feedback: toast and confirm (`boardActions.ts`)
 - Each successful move shows a toast: "Gear housing moved to Doing", with **Undo** where the lifecycle can go back (To do and Doing only). Mark done and Cancel are final in the API, so they show no Undo.

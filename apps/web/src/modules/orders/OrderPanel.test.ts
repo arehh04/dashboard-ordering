@@ -67,11 +67,35 @@ describe('OrderPanel', () => {
 
   it('closes on the close button and on Escape, and survives a failed history load', async () => {
     events.mockImplementation(() => Promise.reject(new Error('down')));
-    const w = mountPanel();
+    const w = mount(OrderPanel, { props: { order: order(), canEdit: true, saving: false, meId: 'u1' }, attachTo: document.body });
     await flushPromises();
     expect(w.text()).toContain("Couldn't load the history");
     await w.get('button[aria-label="Close details"]').trigger('click');
-    await w.get('aside').trigger('keydown', { key: 'Escape' });
+    await w.get('aside').trigger('keydown', { key: 'Escape' }); // bubbles up to the document listener
     expect(w.emitted('close')).toHaveLength(2);
+    w.unmount();
+  });
+
+  it('still closes on Escape when focus has fallen back to the page (the focused button disappeared)', async () => {
+    const onClose = vi.fn();
+    const w = mount(OrderPanel, { props: { order: order(), canEdit: true, saving: false, meId: 'u1', onClose }, attachTo: document.body });
+    await flushPromises();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    w.unmount();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(onClose).toHaveBeenCalledTimes(1); // the listener is removed with the panel
+  });
+
+  it('leaves Escape to an open dialog, so cancelling does not also close the panel', async () => {
+    const w = mount(OrderPanel, { props: { order: order(), canEdit: true, saving: false, meId: 'u1' }, attachTo: document.body });
+    await flushPromises();
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(w.emitted('close')).toBeUndefined();
+    dialog.remove();
+    w.unmount();
   });
 });

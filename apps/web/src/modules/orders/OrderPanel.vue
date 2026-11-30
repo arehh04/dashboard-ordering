@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OrderDto, OrderEventDto, OrderStatus } from '@dashboard/contracts';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api } from '../../services/api';
 import { canMove, daysUntil, dueText, dueTone as toneFor, primaryAction, URGENCY_STYLE, urgencyOf } from './friendly';
 
@@ -62,13 +62,20 @@ async function loadHistory() {
 watch(() => [props.order.id, props.order.version], loadHistory, { immediate: true });
 watch(() => props.order.id, async () => { await nextTick(); heading.value?.focus(); });
 onMounted(() => heading.value?.focus());
+
+// Listen on the document, not the panel: after "Mark done" the focused button disappears and focus falls back to the page,
+// and Escape must still close the panel. An open dialog (the cancel confirm) owns Escape, so leave it alone then.
+const onEscape = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) emit('close');
+};
+onMounted(() => document.addEventListener('keydown', onEscape));
+onBeforeUnmount(() => document.removeEventListener('keydown', onEscape));
 </script>
 
 <template>
   <aside
     aria-label="Order details"
     class="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-card lg:sticky lg:inset-auto lg:top-4 lg:z-auto lg:max-h-[calc(100vh-2rem)] lg:w-[24.5rem] lg:shrink-0 lg:self-start lg:rounded-xl lg:border lg:border-line lg:shadow-sm"
-    @keydown.esc="emit('close')"
   >
     <div class="flex items-center gap-2 px-5 pt-4">
       <span class="font-mono text-sm text-ink-soft">{{ order.code }}</span>
