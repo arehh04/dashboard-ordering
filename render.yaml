@@ -3,6 +3,7 @@ services:
   - type: web
     name: dashboard-ordering-api
     runtime: docker
+    plan: free                  # without this, Blueprints default to a paid instance
     dockerfilePath: ./infrastructure/docker/api.Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
