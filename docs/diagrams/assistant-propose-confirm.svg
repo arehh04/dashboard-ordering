@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 40 1280 840" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="seq-title seq-desc" id="assistant-propose-confirm-root">
+<title id="seq-title">Assistant proposes, a human confirms</title>
+<desc id="seq-desc">Sequence diagram: the manager asks the assistant in plain text, the model returns a tool call that is stored as a proposal with nothing written, and only on confirmation does the agent execute through OrderService, or return 409 if the order changed meanwhile.</desc>
+<defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #assistant-propose-confirm-root { font-family: 'Figtree','Geist',system-ui,sans-serif; color: #06390C; }
+      #assistant-propose-confirm-root .diagram-container { width:100%;overflow-x:auto }</style>
+<marker id="assistant-propose-confirm-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3F5E48"/></marker>
+<marker id="assistant-propose-confirm-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#047857"/></marker>
+<marker id="assistant-propose-confirm-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1D5FA8"/></marker>
+</defs>
+<rect x="0" y="40" width="1280" height="840" fill="#FFFBF5"/>
+<line x1="160" y1="128" x2="160" y2="768" stroke="rgba(6,57,12,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="480" y1="128" x2="480" y2="768" stroke="rgba(6,57,12,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="800" y1="128" x2="800" y2="768" stroke="rgba(6,57,12,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="1120" y1="128" x2="1120" y2="768" stroke="rgba(6,57,12,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="136" y="520" width="688" height="232" rx="4" fill="#06390c" stroke="rgba(6,57,12,0.22)" stroke-width="1" fill-opacity="0.02"/>
+<rect x="136" y="520" width="40" height="16" rx="2" fill="#FFFBF5" stroke="rgba(6,57,12,0.22)" stroke-width="1"/><text x="156" y="532" fill="#3F5E48" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
+<text x="148" y="552" fill="#3F5E48" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" letter-spacing="0.04em">[version unchanged]</text>
+<line x1="144" y1="672" x2="816" y2="672" stroke="rgba(6,57,12,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="148" y="696" fill="#3F5E48" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" letter-spacing="0.04em">[else · order changed]</text>
+<rect x="476" y="176" width="8" height="168" fill="#06390c" stroke="#3F5E48" stroke-width="0.8" fill-opacity="0.06"/>
+<rect x="476" y="416" width="8" height="312" fill="#06390c" stroke="#3F5E48" stroke-width="0.8" fill-opacity="0.06"/>
+<rect x="1116" y="208" width="8" height="32" fill="#06390c" stroke="#3F5E48" stroke-width="0.8" fill-opacity="0.06"/>
+<rect x="796" y="584" width="8" height="32" fill="#06390c" stroke="#3F5E48" stroke-width="0.8" fill-opacity="0.06"/>
+<line x1="160" y1="176" x2="476" y2="176" stroke="#1D5FA8" stroke-width="1.2"  marker-end="url(#assistant-propose-confirm-arrow-link)"/>
+<line x1="484" y1="208" x2="1116" y2="208" stroke="#3F5E48" stroke-width="1.2"  marker-end="url(#assistant-propose-confirm-arrow)"/>
+<line x1="1116" y1="240" x2="484" y2="240" stroke="#3F5E48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#assistant-propose-confirm-arrow)"/>
+<line x1="476" y1="344" x2="160" y2="344" stroke="#3F5E48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#assistant-propose-confirm-arrow)"/>
+<line x1="160" y1="416" x2="476" y2="416" stroke="#1D5FA8" stroke-width="1.2"  marker-end="url(#assistant-propose-confirm-arrow-link)"/>
+<line x1="484" y1="584" x2="796" y2="584" stroke="#3F5E48" stroke-width="1.2"  marker-end="url(#assistant-propose-confirm-arrow)"/>
+<line x1="796" y1="616" x2="484" y2="616" stroke="#3F5E48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#assistant-propose-confirm-arrow)"/>
+<line x1="476" y1="648" x2="160" y2="648" stroke="#047857" stroke-width="1.4"  marker-end="url(#assistant-propose-confirm-arrow-accent)"/>
+<line x1="476" y1="728" x2="160" y2="728" stroke="#3F5E48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#assistant-propose-confirm-arrow)"/>
+<path d="M484,272 H512 Q520,272 520,280 V296 Q520,304 512,304 H484" fill="none" stroke="#3F5E48" stroke-width="1.2" marker-end="url(#assistant-propose-confirm-arrow)"/>
+<path d="M484,456 H512 Q520,456 520,464 V480 Q520,488 512,488 H484" fill="none" stroke="#3F5E48" stroke-width="1.2" marker-end="url(#assistant-propose-confirm-arrow)"/>
+<rect x="276" y="156" width="84" height="12" rx="2" fill="#FFFBF5"/><text x="318" y="165" fill="#1D5FA8" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">POST /PROPOSE</text>
+<rect x="608" y="188" width="64" height="12" rx="2" fill="#FFFBF5"/><text x="640" y="197" fill="#4F6B57" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">INTERPRET</text>
+<rect x="608" y="220" width="64" height="12" rx="2" fill="#FFFBF5"/><text x="640" y="229" fill="#4F6B57" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">TOOL CALL</text>
+<rect x="278" y="324" width="80" height="12" rx="2" fill="#FFFBF5"/><text x="318" y="333" fill="#4F6B57" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">PREVIEW ONLY</text>
+<rect x="276" y="396" width="84" height="12" rx="2" fill="#FFFBF5"/><text x="318" y="405" fill="#1D5FA8" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">POST /CONFIRM</text>
+<rect x="598" y="564" width="84" height="12" rx="2" fill="#FFFBF5"/><text x="640" y="573" fill="#4F6B57" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">EXEC AS AGENT</text>
+<rect x="604" y="596" width="72" height="12" rx="2" fill="#FFFBF5"/><text x="640" y="605" fill="#4F6B57" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">NEW VERSION</text>
+<rect x="282" y="628" width="72" height="12" rx="2" fill="#FFFBF5"/><text x="318" y="637" fill="#047857" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">200 · ORDER</text>
+<rect x="282" y="708" width="72" height="12" rx="2" fill="#FFFBF5"/><text x="318" y="717" fill="#4F6B57" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">409 · STALE</text>
+<rect x="528" y="274" width="84" height="12" rx="2" fill="#FFFBF5"/><text x="570" y="283" fill="#4F6B57" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">SAVE PROPOSAL</text>
+<text x="534" y="298" fill="#3F5E48" font-size="9" font-family="'Geist Mono',ui-monospace,monospace">version + 5-min TTL</text>
+<rect x="528" y="458" width="68" height="12" rx="2" fill="#FFFBF5"/><text x="562" y="467" fill="#4F6B57" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.06em">CLAIM ONCE</text>
+<text x="534" y="482" fill="#3F5E48" font-size="9" font-family="'Geist Mono',ui-monospace,monospace">same user · same tenant</text>
+<text x="520" y="384" fill="#06390C" font-size="14" font-style="italic" font-family="'Instrument Serif',serif">Nothing is written until confirmed.</text>
+<rect x="72" y="72" width="176" height="56" rx="6" fill="#FFFBF5"/><rect x="72" y="72" width="176" height="56" rx="6" fill="#3f5e48" stroke="#4F6B57" stroke-width="1" fill-opacity="0.10" /><rect x="80" y="78" width="28" height="12" rx="2" fill="none" stroke="#4F6B57" stroke-opacity="0.45" stroke-width="0.8"/><text x="94" y="87" fill="#4F6B57" font-size="7" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text><text x="160" y="108" fill="#06390C" font-size="12" font-weight="600" font-family="'Figtree','Geist',system-ui,sans-serif" text-anchor="middle">Manager</text><text x="160" y="123" fill="#3F5E48" font-size="9" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle">Vue SPA</text>
+<rect x="392" y="72" width="176" height="56" rx="6" fill="#FFFBF5"/><rect x="392" y="72" width="176" height="56" rx="6" fill="#047857" stroke="#047857" stroke-width="1" fill-opacity="0.08" /><rect x="400" y="78" width="40" height="12" rx="2" fill="none" stroke="#047857" stroke-opacity="0.45" stroke-width="0.8"/><text x="420" y="87" fill="#047857" font-size="7" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.08em">AGENT</text><text x="480" y="108" fill="#06390C" font-size="12" font-weight="600" font-family="'Figtree','Geist',system-ui,sans-serif" text-anchor="middle">AgentService</text><text x="480" y="123" fill="#3F5E48" font-size="9" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle">propose → confirm</text>
+<rect x="712" y="72" width="176" height="56" rx="6" fill="#FFFBF5"/><rect x="712" y="72" width="176" height="56" rx="6" fill="#ffffff" stroke="#06390C" stroke-width="1" /><rect x="720" y="78" width="36" height="12" rx="2" fill="none" stroke="#4F6B57" stroke-opacity="0.45" stroke-width="0.8"/><text x="738" y="87" fill="#4F6B57" font-size="7" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text><text x="800" y="108" fill="#06390C" font-size="12" font-weight="600" font-family="'Figtree','Geist',system-ui,sans-serif" text-anchor="middle">OrderService</text><text x="800" y="123" fill="#3F5E48" font-size="9" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle">state machine · audit</text>
+<rect x="1032" y="72" width="176" height="56" rx="6" fill="#FFFBF5"/><rect x="1032" y="72" width="176" height="56" rx="6" fill="#06390c" stroke="rgba(6,57,12,0.30)" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02"/><rect x="1040" y="78" width="28" height="12" rx="2" fill="none" stroke="#4F6B57" stroke-opacity="0.45" stroke-width="0.8"/><text x="1054" y="87" fill="#4F6B57" font-size="7" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text><text x="1120" y="108" fill="#06390C" font-size="12" font-weight="600" font-family="'Figtree','Geist',system-ui,sans-serif" text-anchor="middle">ModelProvider</text><text x="1120" y="123" fill="#3F5E48" font-size="9" font-family="'Geist Mono',ui-monospace,monospace" text-anchor="middle">mock · swappable</text>
+<line x1="48" y1="792" x2="1232" y2="792" stroke="rgba(6,57,12,0.12)" stroke-width="0.8"/>
+<text x="48" y="808" fill="#3F5E48" font-size="8" font-family="'Geist Mono',ui-monospace,monospace" letter-spacing="0.18em">LEGEND</text>
+<rect x="48" y="822" width="14" height="10" rx="2" fill="#047857" stroke="#047857" stroke-width="1" fill-opacity="0.08"/><text x="68" y="830" fill="#3F5E48" font-size="9" font-family="'Figtree','Geist',system-ui,sans-serif">Focal actor</text>
+<rect x="180" y="818" width="4" height="18" fill="#06390c" stroke="#3F5E48" stroke-width="0.8" fill-opacity="0.06"/><text x="192" y="830" fill="#3F5E48" font-size="9" font-family="'Figtree','Geist',system-ui,sans-serif">Activation</text>
+<line x1="296" y1="827" x2="324" y2="827" stroke="#1D5FA8" stroke-width="1.2"  marker-end="url(#assistant-propose-confirm-arrow-link)"/><text x="332" y="830" fill="#3F5E48" font-size="9" font-family="'Figtree','Geist',system-ui,sans-serif">HTTP request</text>
+<line x1="440" y1="827" x2="468" y2="827" stroke="#3F5E48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#assistant-propose-confirm-arrow)"/><text x="476" y="830" fill="#3F5E48" font-size="9" font-family="'Figtree','Geist',system-ui,sans-serif">Return / internal</text>
+<line x1="608" y1="827" x2="636" y2="827" stroke="#047857" stroke-width="1.4"  marker-end="url(#assistant-propose-confirm-arrow-accent)"/><text x="644" y="830" fill="#3F5E48" font-size="9" font-family="'Figtree','Geist',system-ui,sans-serif">Success response</text>
+</svg>
