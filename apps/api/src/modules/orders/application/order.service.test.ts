@@ -117,4 +117,20 @@ describe('OrderService', () => {
       expect(page.data.map((o) => o.code)).toEqual(['PO-000002', 'PO-000001']);
     });
   });
+
+  describe('summary', () => {
+    it('reports progress and due buckets from the clock date, leaving cancelled orders out of the total', async () => {
+      const a = await service.create(ctx(), { ...input, dueDate: '2030-06-10' }); // due today by the clock
+      await service.create(ctx(), { ...input, dueDate: '2030-06-12' }); // within 2 days
+      const c = await service.create(ctx(), input);
+      await service.changeStatus(ctx(), c.id, 'CANCELLED', 1);
+      await service.create(ctx({ tenantId: 'tenant-b' }), input);
+
+      const s = await service.summary(ctx({ role: 'viewer' }));
+      expect(s.total).toBe(2);
+      expect(s.byStatus).toMatchObject({ PENDING: 2, CANCELLED: 1 });
+      expect(s.due).toEqual({ overdue: 0, today: 1, soon: 1, onTrack: 0 });
+      expect(a.code).toBe('PO-000001');
+    });
+  });
 });

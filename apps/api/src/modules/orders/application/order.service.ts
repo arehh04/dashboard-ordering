@@ -1,4 +1,4 @@
-import type { ListOrdersQuery, CreateOrderInput, OrderDto, OrderEventDto, OrderPage, OrderStatus } from '@dashboard/contracts';
+import type { ListOrdersQuery, CreateOrderInput, OrderDto, OrderEventDto, OrderPage, OrderStatus, OrderSummary } from '@dashboard/contracts';
 import { Clock } from '../../../common/clock';
 import { AppError } from '../../../common/errors';
 import { authorize } from '../../../common/permissions';
@@ -10,6 +10,9 @@ import { ListParams, OrderRepository } from './ports/order.repository';
 
 /** Upper bound for in-memory priority sorting. Beyond this, priority must be materialised (see DESIGN.md 14). */
 const PRIORITY_SORT_LIMIT = 5000;
+/** Orders due within this many days (after today) count as "due soon". Matches the UI's amber threshold. */
+const SOON_DAYS = 2;
+const DAY_MS = 86_400_000;
 
 export class OrderService {
   constructor(
@@ -69,6 +72,17 @@ export class OrderService {
     const updated = await this.repo.updateStatus(ctx.tenantId, id, expectedVersion, to, { id: ctx.userId, type: ctx.actorType });
     if (!updated) throw new AppError('VERSION_CONFLICT', 'The order was changed by someone else. Reload and try again.');
     return this.toDto(updated);
+  }
+
+  /** Tenant-wide progress for the dashboard, independent of paging and filters. */
+  async summary(ctx: RequestContext): Promise<OrderSummary> {
+    authorize(ctx, 'orders:read');
+    const now = this.clock.now();
+    const today = now.toISOString().slice(0, 10);
+    const soonUntil = new Date(now.getTime() + SOON_DAYS * DAY_MS).toISOString().slice(0, 10);
+    const counts = await this.repo.summarize(ctx.tenantId, { today, soonUntil });
+    const all = Object.values(counts.byStatus).reduce((a, b) => a + b, 0);
+    return { total: all - counts.byStatus.CANCELLED, ...counts };
   }
 
   async events(ctx: RequestContext, id: string): Promise<OrderEventDto[]> {

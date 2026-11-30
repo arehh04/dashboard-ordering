@@ -184,4 +184,15 @@ describe('Orders API (e2e)', () => {
       expect(res.json().map((e: { type: string }) => e.type)).toEqual(['CREATED', 'STATUS_CHANGED']);
     });
   });
+
+  describe('GET /api/orders/summary', () => {
+    it('returns tenant-scoped counts to any signed-in role, and is not mistaken for an order id', async () => {
+      await call('POST', '/api/orders', manager, order);
+      await call('POST', '/api/orders', otherTenant, order);
+      const res = await call('GET', '/api/orders/summary', viewer);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({ total: 1, byStatus: { PENDING: 1 }, due: { onTrack: 1 } });
+      expect((await call('GET', '/api/orders/summary')).statusCode).toBe(401);
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import type { OrderSource, OrderStatus } from '@dashboard/contracts';
+import type { OrderSource, OrderStatus, OrderSummary } from '@dashboard/contracts';
 import { Order, OrderEventRecord } from '../../domain/order.entity';
 
 export interface Actor {
@@ -21,6 +21,14 @@ export interface ListParams {
   take: number;
 }
 
+/** Dates are ISO `YYYY-MM-DD`; `soonUntil` is the last day that still counts as "due soon". */
+export interface SummaryWindow {
+  today: string;
+  soonUntil: string;
+}
+
+export type SummaryCounts = Omit<OrderSummary, 'total'>;
+
 /**
  * How WE persist orders. Every method is tenant-scoped; an id from another tenant is "not found".
  * Abstract class (not interface) so it doubles as the Nest injection token.
@@ -37,4 +45,6 @@ export abstract class OrderRepository {
    */
   abstract updateStatus(tenantId: string, id: string, expectedVersion: number, to: OrderStatus, actor: Actor): Promise<Order | null>;
   abstract listEvents(tenantId: string, orderId: string): Promise<OrderEventRecord[]>;
+  /** Aggregate counts for one tenant, computed by the store (indexed counts), never by loading rows. */
+  abstract summarize(tenantId: string, window: SummaryWindow): Promise<SummaryCounts>;
 }

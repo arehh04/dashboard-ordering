@@ -6,6 +6,8 @@ import {
   ListParams,
   NewOrder,
   OrderRepository,
+  SummaryCounts,
+  SummaryWindow,
 } from '../../src/modules/orders/application/ports/order.repository';
 
 /** Test double with the same observable semantics as the Prisma repository. */
@@ -63,5 +65,22 @@ export class InMemoryOrderRepository extends OrderRepository {
 
   async listEvents(tenantId: string, orderId: string): Promise<OrderEventRecord[]> {
     return this.events.filter((e) => e.tenantId === tenantId && e.orderId === orderId);
+  }
+
+  async summarize(tenantId: string, w: SummaryWindow): Promise<SummaryCounts> {
+    const rows = this.orders.filter((o) => o.tenantId === tenantId);
+    const open = rows.filter((o) => o.status === 'PENDING' || o.status === 'IN_PROGRESS');
+    const count = <K extends string>(keys: readonly K[], pick: (o: Order) => string) =>
+      Object.fromEntries(keys.map((k) => [k, rows.filter((o) => pick(o) === k).length])) as Record<K, number>;
+    return {
+      byStatus: count(['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const, (o) => o.status),
+      bySource: count(['MANUAL', 'AGENT', 'LEGACY_SYNC'] as const, (o) => o.source),
+      due: {
+        overdue: open.filter((o) => o.dueDate < w.today).length,
+        today: open.filter((o) => o.dueDate === w.today).length,
+        soon: open.filter((o) => o.dueDate > w.today && o.dueDate <= w.soonUntil).length,
+        onTrack: open.filter((o) => o.dueDate > w.soonUntil).length,
+      },
+    };
   }
 }

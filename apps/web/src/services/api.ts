@@ -1,4 +1,4 @@
-import type { ChangeStatusInput, CreateOrderInput, ListOrdersQuery, LoginResponse, OrderDto, OrderEventDto, OrderPage, ProposalDto } from '@dashboard/contracts';
+import type { ChangeStatusInput, CreateOrderInput, ListOrdersQuery, LoginResponse, OrderDto, OrderEventDto, OrderPage, OrderSummary, ProposalDto } from '@dashboard/contracts';
 import { request } from './http';
 
 const qs = (query: Partial<ListOrdersQuery>) => {
@@ -13,6 +13,7 @@ export const api = {
   createOrder: (input: CreateOrderInput) => request<OrderDto>('POST', '/api/orders', { body: input }),
   changeStatus: (id: string, status: ChangeStatusInput['status'], version: number) =>
     request<OrderDto>('PATCH', `/api/orders/${id}`, { body: { status }, headers: { 'If-Match': String(version) } }),
+  orderSummary: () => request<OrderSummary>('GET', '/api/orders/summary'),
   orderEvents: (id: string) => request<OrderEventDto[]>('GET', `/api/orders/${id}/events`),
   propose: (text: string) => request<ProposalDto>('POST', '/api/agent/propose', { body: { text } }),
   confirm: (proposalId: string) => request<{ order: OrderDto }>('POST', '/api/agent/confirm', { body: { proposalId } }),

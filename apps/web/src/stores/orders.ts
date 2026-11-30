@@ -1,4 +1,4 @@
-import type { CreateOrderInput, ListOrdersQuery, OrderDto, OrderStatus } from '@dashboard/contracts';
+import type { CreateOrderInput, ListOrdersQuery, OrderDto, OrderStatus, OrderSummary } from '@dashboard/contracts';
 import { defineStore } from 'pinia';
 import { reactive, ref } from 'vue';
 import { api } from '../services/api';
@@ -18,9 +18,20 @@ export const useOrdersStore = defineStore('orders', () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
   const savingIds = reactive(new Set<string>());
+  const summary = ref<OrderSummary | null>(null);
   let latestLoad = 0;
 
+  /** Tenant-wide counts come from the server, so they stay right however many orders exist. Best effort: never blocks the board. */
+  async function loadSummary() {
+    try {
+      summary.value = await api.orderSummary();
+    } catch {
+      /* keep the last good summary; the board itself is unaffected */
+    }
+  }
+
   async function load() {
+    void loadSummary();
     const ticket = ++latestLoad; // ignore a slower, older response if filters changed meanwhile
     loading.value = true;
     try {
@@ -73,6 +84,7 @@ export const useOrdersStore = defineStore('orders', () => {
       const updated = await api.changeStatus(order.id, to, snapshot.version);
       const now = items.value.findIndex((o) => o.id === order.id);
       if (now >= 0) items.value[now] = updated;
+      void loadSummary();
     } catch (e) {
       const now = items.value.findIndex((o) => o.id === order.id);
       if (now >= 0) items.value[now] = snapshot; // roll back
@@ -91,5 +103,5 @@ export const useOrdersStore = defineStore('orders', () => {
     error.value = null;
   };
 
-  return { items, total, page, pageSize, view, status, q, sort, loading, error, savingIds, load, applyFilters, setView, goToPage, create, changeStatus, dismissError };
+  return { items, summary, total, page, pageSize, view, status, q, sort, loading, error, savingIds, load, loadSummary, applyFilters, setView, goToPage, create, changeStatus, dismissError };
 });

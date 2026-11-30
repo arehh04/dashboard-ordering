@@ -1,7 +1,7 @@
 import { PrismaClient, Prisma, Order as PrismaOrder, OrderEvent as PrismaEvent } from '@prisma/client';
-import type { OrderStatus } from '@dashboard/contracts';
+import { ORDER_SOURCES, ORDER_STATUSES, type OrderStatus } from '@dashboard/contracts';
 import { Order, OrderEventRecord } from '../domain/order.entity';
-import { Actor, ListParams, NewOrder, OrderRepository } from '../application/ports/order.repository';
+import { Actor, ListParams, NewOrder, OrderRepository, SummaryCounts, SummaryWindow } from '../application/ports/order.repository';
 
 // SQLite serialises writers; give concurrent transactions time to queue instead of failing fast.
 const TX = { maxWait: 15_000, timeout: 15_000 };
@@ -78,5 +78,24 @@ export class PrismaOrderRepository extends OrderRepository {
   async listEvents(tenantId: string, orderId: string): Promise<OrderEventRecord[]> {
     const events = await this.prisma.orderEvent.findMany({ where: { tenantId, orderId }, orderBy: [{ at: 'asc' }, { id: 'asc' }] });
     return events.map(toEvent);
+  }
+
+  async summarize(tenantId: string, w: SummaryWindow): Promise<SummaryCounts> {
+    const open: Prisma.OrderWhereInput = { tenantId, status: { in: ['PENDING', 'IN_PROGRESS'] } };
+    // Six indexed COUNT/GROUP BY queries (tenantId+status, tenantId+dueDate). Cost does not grow with page size.
+    const [statuses, sources, overdue, today, soon, onTrack] = await Promise.all([
+      this.prisma.order.groupBy({ by: ['status'], where: { tenantId }, _count: { _all: true } }),
+      this.prisma.order.groupBy({ by: ['source'], where: { tenantId }, _count: { _all: true } }),
+      this.prisma.order.count({ where: { ...open, dueDate: { lt: w.today } } }),
+      this.prisma.order.count({ where: { ...open, dueDate: w.today } }),
+      this.prisma.order.count({ where: { ...open, dueDate: { gt: w.today, lte: w.soonUntil } } }),
+      this.prisma.order.count({ where: { ...open, dueDate: { gt: w.soonUntil } } }),
+    ]);
+    const zeros = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
+    const byStatus = zeros(ORDER_STATUSES);
+    for (const row of statuses) byStatus[row.status] = row._count._all;
+    const bySource = zeros(ORDER_SOURCES);
+    for (const row of sources) bySource[row.source] = row._count._all;
+    return { byStatus, bySource, due: { overdue, today, soon, onTrack } };
   }
 }

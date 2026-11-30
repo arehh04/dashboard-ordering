@@ -1,12 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
-import type { OrderDto } from '@dashboard/contracts';
+import type { OrderDto, OrderSummary } from '@dashboard/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../services/api';
 import { ApiError } from '../services/http';
 import { useOrdersStore } from './orders';
 
 vi.mock('../services/api', () => ({
-  api: { listOrders: vi.fn(), createOrder: vi.fn(), changeStatus: vi.fn() },
+  api: { listOrders: vi.fn(), createOrder: vi.fn(), changeStatus: vi.fn(), orderSummary: vi.fn() },
 }));
 const mocked = vi.mocked(api);
 
@@ -140,5 +140,39 @@ describe('orders store', () => {
     expect(mocked.listOrders).toHaveBeenLastCalledWith(expect.objectContaining({ pageSize: 100, page: 1 }));
     await store.setView('list');
     expect(mocked.listOrders).toHaveBeenLastCalledWith(expect.objectContaining({ pageSize: 10, page: 1 }));
+  });
+
+  describe('summary', () => {
+    const summary: OrderSummary = { total: 3, byStatus: { PENDING: 1, IN_PROGRESS: 1, COMPLETED: 1, CANCELLED: 0 }, bySource: { MANUAL: 3, AGENT: 0, LEGACY_SYNC: 0 }, due: { overdue: 0, today: 0, soon: 1, onTrack: 1 } };
+
+    it('fetches the tenant-wide summary from the server when orders load', async () => {
+      mocked.listOrders.mockResolvedValue(page([order()]));
+      mocked.orderSummary.mockResolvedValue(summary);
+      const store = useOrdersStore();
+      await store.load();
+      await vi.waitFor(() => expect(store.summary).toEqual(summary));
+    });
+
+    it('refreshes the summary after a successful status change', async () => {
+      mocked.listOrders.mockResolvedValue(page([order()]));
+      mocked.orderSummary.mockResolvedValue(summary);
+      mocked.changeStatus.mockResolvedValue(order({ status: 'IN_PROGRESS', version: 2 }));
+      const store = useOrdersStore();
+      await store.load();
+      mocked.orderSummary.mockClear();
+      await store.changeStatus(store.items[0]!, 'IN_PROGRESS');
+      expect(mocked.orderSummary).toHaveBeenCalledTimes(1);
+    });
+
+    it('never breaks the board when the summary cannot load', async () => {
+      mocked.listOrders.mockResolvedValue(page([order()]));
+      mocked.orderSummary.mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
+      const store = useOrdersStore();
+      await store.load();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(store.items).toHaveLength(1);
+      expect(store.error).toBeNull();
+      expect(store.summary).toBeNull();
+    });
   });
 });

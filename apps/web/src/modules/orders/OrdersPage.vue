@@ -100,7 +100,7 @@ const toggle = (active: boolean) => `min-h-10 px-4 text-sm font-medium focus-vis
   <div class="mt-5"><AgentBox v-if="auth.canEdit" /><p v-else class="rounded-xl border border-line bg-card p-4 text-sm text-ink-soft">You have read-only access. Ask a manager to create or update orders.</p></div>
 
   <div v-if="auth.canEdit && orders.view === 'board'" class="mt-4"><WelcomeStrip /></div>
-  <div v-if="orders.view === 'board' && !(orders.loading && orders.items.length === 0)" class="mt-4"><ProgressSummary :orders="orders.items" /></div>
+  <div v-if="orders.view === 'board' && orders.summary" class="mt-4"><ProgressSummary :summary="orders.summary" /></div>
 
   <section aria-label="Orders" class="mt-6 space-y-4">
     <div class="flex flex-wrap items-end gap-3">

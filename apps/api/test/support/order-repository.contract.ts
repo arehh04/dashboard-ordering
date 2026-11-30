@@ -1,4 +1,4 @@
-import { OrderRepository } from '../../src/modules/orders/application/ports/order.repository';
+import { NewOrder, OrderRepository } from '../../src/modules/orders/application/ports/order.repository';
 
 const actor = { id: 'user-1', type: 'USER' as const };
 const base = { productName: 'Steel bracket', quantity: 10, dueDate: '2030-06-20', source: 'MANUAL' as const };
@@ -70,6 +70,27 @@ export function describeOrderRepositoryContract(name: string, make: () => Promis
     it('returns null when updating another tenant\'s order', async () => {
       const o = await repo.create('A', base, actor);
       expect(await repo.updateStatus('B', o.id, 1, 'IN_PROGRESS', actor)).toBeNull();
+    });
+
+    it('summarises one tenant by status, source and due bucket, using the database not a page of rows', async () => {
+      const mk = (over: Partial<NewOrder> = {}) => repo.create('A', { ...base, ...over }, actor);
+      await mk({ dueDate: '2030-06-08' }); // open, overdue
+      await mk({ dueDate: '2030-06-10' }); // open, due today
+      const soon = await mk({ dueDate: '2030-06-12', source: 'AGENT' }); // open, due within the soon window
+      await mk({ dueDate: '2030-06-30' }); // open, on track
+      const done = await mk({ dueDate: '2030-06-01' }); // finished orders are never late
+      const cancelled = await mk({ dueDate: '2030-06-01' });
+      await repo.updateStatus('A', soon.id, 1, 'IN_PROGRESS', actor);
+      await repo.updateStatus('A', done.id, 1, 'IN_PROGRESS', actor);
+      await repo.updateStatus('A', done.id, 2, 'COMPLETED', actor);
+      await repo.updateStatus('A', cancelled.id, 1, 'CANCELLED', actor);
+      await repo.create('B', base, actor); // another tenant never leaks in
+
+      expect(await repo.summarize('A', { today: '2030-06-10', soonUntil: '2030-06-12' })).toEqual({
+        byStatus: { PENDING: 3, IN_PROGRESS: 1, COMPLETED: 1, CANCELLED: 1 },
+        bySource: { MANUAL: 5, AGENT: 1, LEGACY_SYNC: 0 },
+        due: { overdue: 1, today: 1, soon: 1, onTrack: 1 },
+      });
     });
 
     it('lets exactly one of two concurrent updates with the same version win', async () => {

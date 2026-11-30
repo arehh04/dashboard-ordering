@@ -59,6 +59,16 @@ export interface OrderDto {
   priority: Priority;
 }
 
+/** Tenant-wide counts for the progress strip. Computed in the database, so it stays right past one page of orders. */
+export interface OrderSummary {
+  /** All orders except cancelled ones. */
+  total: number;
+  byStatus: Record<OrderStatus, number>;
+  bySource: Record<OrderSource, number>;
+  /** Open orders only (pending or in progress); `soon` means due in 1 to 2 days. */
+  due: { overdue: number; today: number; soon: number; onTrack: number };
+}
+
 export interface OrderPage {
   data: OrderDto[];
   page: number;

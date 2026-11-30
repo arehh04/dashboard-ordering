@@ -30,6 +30,12 @@ export class OrderController {
     return this.orders.create(ctx, parse(createOrderSchema, body));
   }
 
+  // Declared before ':id' so "summary" is never read as an order id.
+  @Get('summary')
+  summary(@Ctx() ctx: RequestContext) {
+    return this.orders.summary(ctx);
+  }
+
   @Get(':id')
   get(@Ctx() ctx: RequestContext, @Param('id') id: string) {
     return this.orders.get(ctx, id);
