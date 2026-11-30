@@ -51,8 +51,8 @@ npx prisma generate
 npx prisma db push                      # creates the SQLite database
 npx ts-node prisma/seed.ts              # demo tenants, users and orders
 cd ../..
-pnpm dev:api                            # http://localhost:3000
-pnpm dev:web                            # http://localhost:5173 (proxies /api to the API)
+pnpm dev                                # API on http://localhost:3000 and web on http://localhost:5173
+# or separately: pnpm dev:api  and  pnpm dev:web (web proxies /api to the API)
 ```
 
 If port 5173 is busy, Vite picks the next free port and prints it.
