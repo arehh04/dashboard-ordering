@@ -477,156 +477,193 @@ So the plan stays as it was: TypeScript agent module inside `api`. Python `ai-se
 **Area:** Backend (my design, reviewed and changed before the build) (Model Opus 5.5 High)
 
 **Prompt**
-There are six things I'd address.
-Issue 1 — Your ERP integration abstraction is too optimistic
-You wrote:
-Swapping our database for the legacy ERP is an adapter change.
-Not necessarily. This is an oversimplification.
-
-An existing ERP might have:
-- Different order lifecycle rules.
-- Different identifiers.
-- Different validation requirements.
-- Different transaction semantics.
-- Different ownership of production orders.
-A database repository and an external ERP integration are not necessarily interchangeable.
-
-My recommendation:
-
-Separate the responsibilities:
-orders/
-├── domain/
-│   ├── order.entity.ts
-│   └── order-state-machine.ts
-├── application/
-│   ├── order.service.ts
-│   └── ports/
-│       └── order.repository.ts
-├── infrastructure/
-│   ├── prisma-order.repository.ts
-│   └── legacy-erp.adapter.ts
-└── presentation/
-    └── order.controller.ts
-
-
-Treat the legacy ERP as an external integration boundary, not simply another database implementation.
-
-Your anti-corruption layer is already a good idea. Make that distinction explicit.
-Issue 2 — Your scalability claims need qualification
-You wrote:
-Any module can later be extracted into its own service.
-
-Technically possible, but having separate folders and interfaces doesn't automatically make a module independently deployable.
-
-For extraction, you'll also need:
-- Clear ownership of its data.
-- Explicit communication contracts.
-- Independent deployment.
-- Failure handling.
-- Distributed transaction strategy.
-- Observability across services.
-I would change the wording to:
-
-"Modules are designed with explicit boundaries to make future service extraction possible when operational or scaling requirements justify it."
-
-That is more architecturally honest.
-Issue 3 — Authentication is incomplete for production
-JWT and role guards are a good starting point, but you need to consider:
-Concern	Recommendation
-Password security	Argon2id
-Token expiry	Short-lived access tokens
-Refresh	Rotation and revocation
-Brute-force attacks	Login rate limiting
-Browser security	Secure token storage strategy
-CORS	Explicit trusted origins
-Authorization	Server-side permission checks
-
-Also, don't confuse authentication with authorization.
-
-A manager being authenticated doesn't automatically mean they're authorized to perform every operation.
-Issue 4 — Your AI proposal system needs stronger guarantees
-Your propose → confirm workflow is excellent.
-
-But consider this scenario:
-1. Manager proposes an order update.
-2. Agent generates a proposal.
-3. Another manager changes that order.
-4. First manager confirms the old proposal.
-What happens?
-
-You need to prevent stale proposals from executing.
-
-I'd introduce:
-interface AgentProposal {
-  id: string;
-  actorId: string;
-  tenantId: string;
-  action: string;
-  payload: unknown;
-  resourceVersion?: number;
-  expiresAt: Date;
-  consumedAt?: Date;
-}
-
-
-On confirmation:
-- Verify the original actor.
-- Verify authorization again.
-- Verify tenant ownership.
-- Verify proposal expiry.
-- Verify resource version.
-- Enforce single-use execution transactionally.
-Also, don't trust the proposal ID alone as authorization.
-
-Issue 5 — Multi-tenancy is too late in your roadmap
-This is particularly important for an ERP product.
-
-You're building software for warehouses and manufacturers, meaning multiple customers may eventually use the same application.
-
-If multi-tenancy is expected, tenant isolation shouldn't be an afterthought.
-
-At minimum, establish:
-Order
-├── id
-├── tenantId
-├── code
-├── productName
-└── status
-
-
-Then enforce tenant scoping at the repository/service boundary.
-
-Also consider composite unique constraints:
-UNIQUE(tenantId, code)
-
-
-Don't just add tenantId to the database later and hope everything works.
-
-If this assessment is strictly single-tenant, document that assumption instead.
-Issue 6 — Your deployment choice isn't ideal for a serious ERP
-Vercel + Render is fine for a demo.
-
-But don't confuse demo deployment with production deployment.
-
-For a real ERP, I'd want to evaluate:
-- Containerized deployment.
-- Managed PostgreSQL.
-- Secrets management.
-- Automated migrations.
-- Backup and recovery.
-- Monitoring and alerting.
-- CI/CD.
-- Private networking where required.
-Also, SQLite-to-PostgreSQL isn't necessarily just changing one Prisma provider setting. Migration and compatibility testing are still necessary.
-
-Three smaller things I'd fix
-These aren't architectural blockers, but they matter.
-Area	Problem	Suggested fix
-Priority scoring	Calling it AI-driven is misleading	Call it explainable priority scoring
-Order code	Concurrent creation can generate duplicate codes	Database uniqueness + safe generation
-Optimistic locking	If-Match is good, but needs atomic enforcement	Conditional database update using version
-
-One more thing: your document says Pinia only; TanStack Query noted as next step. That's perfectly reasonable for this assessment. Don't introduce another state management layer without a demonstrated need.
+> There are six things I'd address.
+>
+> **Issue 1 — Your ERP integration abstraction is too optimistic**
+>
+> You wrote:
+>
+> > Swapping our database for the legacy ERP is an adapter change.
+>
+> Not necessarily. This is an oversimplification.
+>
+> An existing ERP might have:
+>
+> - Different order lifecycle rules.
+> - Different identifiers.
+> - Different validation requirements.
+> - Different transaction semantics.
+> - Different ownership of production orders.
+>
+> A database repository and an external ERP integration are not necessarily interchangeable.
+>
+> My recommendation:
+>
+> Separate the responsibilities:
+>
+> ```text
+> orders/
+> ├── domain/
+> │   ├── order.entity.ts
+> │   └── order-state-machine.ts
+> ├── application/
+> │   ├── order.service.ts
+> │   └── ports/
+> │       └── order.repository.ts
+> ├── infrastructure/
+> │   ├── prisma-order.repository.ts
+> │   └── legacy-erp.adapter.ts
+> └── presentation/
+>     └── order.controller.ts
+> ```
+>
+> Treat the legacy ERP as an external integration boundary, not simply another database implementation.
+>
+> Your anti-corruption layer is already a good idea. Make that distinction explicit.
+>
+> **Issue 2 — Your scalability claims need qualification**
+>
+> You wrote:
+>
+> > Any module can later be extracted into its own service.
+>
+> Technically possible, but having separate folders and interfaces doesn't automatically make a module independently deployable.
+>
+> For extraction, you'll also need:
+>
+> - Clear ownership of its data.
+> - Explicit communication contracts.
+> - Independent deployment.
+> - Failure handling.
+> - Distributed transaction strategy.
+> - Observability across services.
+>
+> I would change the wording to:
+>
+> "Modules are designed with explicit boundaries to make future service extraction possible when operational or scaling requirements justify it."
+>
+> That is more architecturally honest.
+>
+> **Issue 3 — Authentication is incomplete for production**
+>
+> JWT and role guards are a good starting point, but you need to consider:
+>
+> | Concern | Recommendation |
+> |---|---|
+> | Password security | Argon2id |
+> | Token expiry | Short-lived access tokens |
+> | Refresh | Rotation and revocation |
+> | Brute-force attacks | Login rate limiting |
+> | Browser security | Secure token storage strategy |
+> | CORS | Explicit trusted origins |
+> | Authorization | Server-side permission checks |
+>
+> Also, don't confuse authentication with authorization.
+>
+> A manager being authenticated doesn't automatically mean they're authorized to perform every operation.
+>
+> **Issue 4 — Your AI proposal system needs stronger guarantees**
+>
+> Your propose → confirm workflow is excellent.
+>
+> But consider this scenario:
+>
+> 1. Manager proposes an order update.
+> 2. Agent generates a proposal.
+> 3. Another manager changes that order.
+> 4. First manager confirms the old proposal.
+>
+> What happens?
+>
+> You need to prevent stale proposals from executing.
+>
+> I'd introduce:
+>
+> ```ts
+> interface AgentProposal {
+>   id: string;
+>   actorId: string;
+>   tenantId: string;
+>   action: string;
+>   payload: unknown;
+>   resourceVersion?: number;
+>   expiresAt: Date;
+>   consumedAt?: Date;
+> }
+> ```
+>
+> On confirmation:
+>
+> - Verify the original actor.
+> - Verify authorization again.
+> - Verify tenant ownership.
+> - Verify proposal expiry.
+> - Verify resource version.
+> - Enforce single-use execution transactionally.
+>
+> Also, don't trust the proposal ID alone as authorization.
+>
+> **Issue 5 — Multi-tenancy is too late in your roadmap**
+>
+> This is particularly important for an ERP product.
+>
+> You're building software for warehouses and manufacturers, meaning multiple customers may eventually use the same application.
+>
+> If multi-tenancy is expected, tenant isolation shouldn't be an afterthought.
+>
+> At minimum, establish:
+>
+> ```text
+> Order
+> ├── id
+> ├── tenantId
+> ├── code
+> ├── productName
+> └── status
+> ```
+>
+> Then enforce tenant scoping at the repository/service boundary.
+>
+> Also consider composite unique constraints:
+>
+> ```text
+> UNIQUE(tenantId, code)
+> ```
+>
+> Don't just add tenantId to the database later and hope everything works.
+>
+> If this assessment is strictly single-tenant, document that assumption instead.
+>
+> **Issue 6 — Your deployment choice isn't ideal for a serious ERP**
+>
+> Vercel + Render is fine for a demo.
+>
+> But don't confuse demo deployment with production deployment.
+>
+> For a real ERP, I'd want to evaluate:
+>
+> - Containerized deployment.
+> - Managed PostgreSQL.
+> - Secrets management.
+> - Automated migrations.
+> - Backup and recovery.
+> - Monitoring and alerting.
+> - CI/CD.
+> - Private networking where required.
+>
+> Also, SQLite-to-PostgreSQL isn't necessarily just changing one Prisma provider setting. Migration and compatibility testing are still necessary.
+>
+> **Three smaller things I'd fix**
+>
+> These aren't architectural blockers, but they matter.
+>
+> | Area | Problem | Suggested fix |
+> |---|---|---|
+> | Priority scoring | Calling it AI-driven is misleading | Call it explainable priority scoring |
+> | Order code | Concurrent creation can generate duplicate codes | Database uniqueness + safe generation |
+> | Optimistic locking | If-Match is good, but needs atomic enforcement | Conditional database update using version |
+>
+> One more thing: your document says Pinia only; TanStack Query noted as next step. That's perfectly reasonable for this assessment. Don't introduce another state management layer without a demonstrated need.
 
 <details>
 <summary>Full response from Claude (raw)</summary>
