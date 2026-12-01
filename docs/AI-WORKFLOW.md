@@ -2,7 +2,7 @@
 
 **Tool:** Claude Code (Anthropic's Claude), in a terminal and the desktop app, for the whole project.
 
-**Who did what.** The assistant wrote most of the code, tests, and diagrams. I set the direction, made the architecture and product decisions, reviewed the design and rejected parts of it, chose between options, checked results in the running app, and approved every commit. I can explain and defend every part of the code. The sections below show how that split worked in practice.
+**Who did what.** The assistant wrote most of the code, tests, and diagrams. On the backend the design is mine: I set the architecture and rules, reviewed the design document before any code existed and changed it, and the assistant drafted that document and wrote the code to it. On the frontend the ideas are the assistant's; my part was deciding: setting the goal, choosing between the options, rejecting what did not fit, and checking the result in the running app. I approved every commit, and I can explain and defend every part of the code. The sections below show how that split worked in practice.
 
 ## 1. The method in one picture
 
