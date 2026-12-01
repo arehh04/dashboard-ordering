@@ -30,6 +30,38 @@ jobs:
       - run: pnpm build
       - run: pnpm test
 
+  # The same API suite, including the repository contract and the concurrency tests, on a real
+  # PostgreSQL. The demo runs on SQLite; this is what keeps the move to PostgreSQL honest (ADR-0010).
+  api-postgres:
+    name: API tests on PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @dashboard/contracts build
+      # Derives a PostgreSQL copy of the Prisma schema, generates its client, and runs Jest.
+      - run: pnpm --filter @dashboard/api test:postgres
+
   e2e:
     name: Browser tests (Playwright, mocked API)
     runs-on: ubuntu-latest

@@ -9,6 +9,7 @@ coverage/
 .pnpm-store/
 tmp/
 .playwright-mcp/
+apps/api/prisma/generated/
 apps/e2e/test-results/
 apps/e2e/playwright-report/
 apps/e2e/screenshots/

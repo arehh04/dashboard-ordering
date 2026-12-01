@@ -19,7 +19,7 @@ Where to find the evidence for each of SuDu's criteria:
 | 1. Code quality | [Code quality](#2-code-quality) | Layered modules with one-way imports, ports and adapters, one shared contracts package, no duplicated rules |
 | 2. Functionality | [Functionality](#1-functionality) | List, create, update status (button, drag and drop, panel, assistant); every requirement traced to a test in [REQUIREMENTS.md](docs/REQUIREMENTS.md) |
 | 3. Scalability | [Scalability](#3-scalability) | Tenant-led indexes, paging caps, compare-and-set locking, database-side summary ([ADR-0008](docs/adr/0008-server-side-summary.md)), extraction path |
-| 4. Testing | [Testing](#4-testing) | **245 unit and API tests** (contracts 19, API 136, web 90) plus **25 browser tests** (Playwright, with screenshots) that run in [CI](.github/workflows/ci.yml) on every push. A repository contract suite runs against both the fake and real SQLite; concurrency and tenant-isolation tests |
+| 4. Testing | [Testing](#4-testing) | **251 unit and API tests** (contracts 19, API 142, web 90) plus **25 browser tests** (Playwright, with screenshots) that run in [CI](.github/workflows/ci.yml) on every push. A repository contract suite runs against both the fake and real SQLite; concurrency and tenant-isolation tests |
 | 5. Documentation | [Documentation map](#5-documentation-map) | Stakeholder paragraph, [API.md](docs/API.md), [UI.md](UI.md), [DESIGN.md](docs/DESIGN.md), diagrams, [AI-WORKFLOW.md](docs/AI-WORKFLOW.md) |
 | 6. Leadership and ownership | [Decisions](#6-decisions-and-ownership) | 10 [decision records](docs/adr/README.md) with rejected alternatives, a design review that changed the plan, open questions for SuDu |
 | 7. Bonus | [Bonus features](#7-bonus-features) | Live deployment (Vercel + Render), JWT auth with roles, an AI assistant with propose then confirm, explainable priority, multi-tenancy, audit trail, ERP adapter, Docker |
@@ -140,7 +140,7 @@ Strict TypeScript throughout, `vue-tsc` on the web app, one error shape for ever
 
 **Next, in order, for thousands of orders and many tenants**
 
-1. **PostgreSQL** as a migration project, not a setting ([ADR-0010](docs/adr/0010-sqlite-now-postgres-later.md)): regenerate migrations, run the full suite against Postgres in CI, then pooling and keyset pagination.
+1. **PostgreSQL** as a migration project, not a setting ([ADR-0010](docs/adr/0010-sqlite-now-postgres-later.md)): generate real migrations (the schema is applied with `db push` today), then pooling and keyset pagination. The full API suite already runs against PostgreSQL in CI; its first run found one difference (text search was case-sensitive), now handled.
 2. **Materialise priority** as a stored, indexed column. Today `sort=priority` scores up to 5,000 rows in memory.
 3. **Redis** for summary and list caching, and shared rate-limit state (per instance today).
 4. **Board paging per column** past 100 orders (the summary is already correct at any size).
@@ -168,7 +168,7 @@ flowchart LR
 
 ## 4. Testing
 
-**245 unit and API tests plus 25 browser tests, all passing:** contracts 19, API 136, web 90 (`pnpm test`), and 25 Playwright tests (`pnpm e2e`).
+**251 unit and API tests plus 25 browser tests, all passing:** contracts 19, API 142, web 90 (`pnpm test`), and 25 Playwright tests (`pnpm e2e`).
 
 The strategy: keep business rules in pure functions and test them exhaustively; test services against an in-memory repository; prove the real repository against **the same contract suite**; test the HTTP surface end to end against a real temporary SQLite database; keep UI tests about behaviour a person would notice.
 
@@ -176,7 +176,7 @@ The strategy: keep business rules in pure functions and test them exhaustively; 
 |---|---|
 | Domain | Every allowed and forbidden status move; priority scoring, including overdue and closed orders |
 | Service (in-memory repository) | Creation rules, permissions, tenant scoping, paging, priority sort, summary from the clock date |
-| Repository contract (fake **and** SQLite) | Per-tenant codes; **unique codes under 20 concurrent creates**; **exactly one of two concurrent updates wins**; tenant isolation; summary counts by status, source and due bucket |
+| Repository contract (fake, SQLite **and** PostgreSQL in CI) | Per-tenant codes; **unique codes under 20 concurrent creates**; **exactly one of two concurrent updates wins**; tenant isolation; summary counts by status, source and due bucket |
 | Auth | Argon2id, token claims, generic failure message, lockout and recovery, tampered and expired tokens |
 | HTTP end to end | Roles, validation details, `If-Match` and 409s, cross-tenant 404s, CORS allow-list, login rate limit, error shape, `/orders/summary` routing and scoping |
 | Assistant | Propose never writes; confirm is single-use (also under concurrent confirms); wrong person, wrong tenant, expired and stale proposals refused; untrusted model output rejected |
@@ -186,7 +186,7 @@ The strategy: keep business rules in pure functions and test them exhaustively; 
 
 **Browser tests.** They live in [`apps/e2e`](apps/e2e). The API is replaced by [`support/mock-api.ts`](apps/e2e/support/mock-api.ts), a small if/else stand-in with five orders in memory, so the tests need no database or server, run in about 20 seconds, and can force failures (a 409, a validation error) on demand. The mock is not a second copy of the business rules (those are proved by the API's own tests); it only mirrors the lifecycle the UI already follows, and a test fails if the page calls an endpoint the mock does not know. Each test saves numbered screenshots of its steps to `apps/e2e/screenshots/`, and failures keep a trace and video; both are uploaded as the `e2e-report` artifact on every CI run, so a reviewer can look without running anything.
 
-**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): two jobs on every push to `main` and every pull request. `checks` installs from the lockfile, builds everything (contracts, Prisma client, API type check and build, web type check and build) and runs `pnpm test`. `e2e` installs Chromium and runs `pnpm e2e`.
+**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): three jobs on every push to `main` and every pull request. `checks` installs from the lockfile, builds everything (contracts, Prisma client, API type check and build, web type check and build) and runs `pnpm test`. `api-postgres` starts a PostgreSQL 16 service and runs the same API suite against it, including the repository contract and the concurrency tests (locally: `TEST_POSTGRES_URL=postgresql://... pnpm --filter @dashboard/api test:postgres`). `e2e` installs Chromium and runs `pnpm e2e`.
 
 Work was test-first: a failing test, watched to fail, then the smallest change. Bugs caught that way before reaching a browser include a crash on number inputs, rate-limit errors reported as 500, and a progress strip that would have been wrong for tenants with more than 100 orders. The browser suite then found one that unit tests could not: after pressing Mark done in the detail panel, the focused button disappears and Escape stopped closing the panel. It was fixed with a unit test first, and the listener now sits on the document.
 
@@ -258,7 +258,7 @@ The decisions that shape this codebase are written down with what was rejected a
 | Argon2id, `@nestjs/jwt`, `@fastify/rate-limit`, `@fastify/cors` | Current password hashing, short-lived tokens, login limits, an explicit origin allow-list. |
 | Jest (API), Vitest and Vue Test Utils (web) | Fast unit and integration tests; real-database tests for the repository. |
 | Playwright (`apps/e2e`) | Real-browser tests of the flows a person uses, with screenshots; a mocked API keeps them fast and repeatable. |
-| GitHub Actions | Type check, build, all tests and the browser suite on every push. |
+| GitHub Actions | Type check, build, all tests, the API suite on PostgreSQL, and the browser suite on every push. |
 | pnpm workspaces, Docker Compose | Shared contracts without publishing; the same environment for every reviewer. |
 
 ## Assumptions and known limitations

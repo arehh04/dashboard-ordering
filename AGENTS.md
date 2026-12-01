@@ -23,6 +23,7 @@ When two of these disagree, the higher one wins and the lower one is a bug to fi
 pnpm dev                                      # API :3000 and web :5173
 pnpm test                                     # contracts + api + web (unit and API)
 pnpm e2e                                      # browser tests with a mocked API; screenshots in apps/e2e/screenshots
+TEST_POSTGRES_URL=postgresql://postgres:test@localhost:5432/postgres pnpm --filter @dashboard/api test:postgres  # API suite on PostgreSQL
 pnpm --filter @dashboard/web exec vue-tsc --noEmit
 pnpm --filter @dashboard/web build
 docker compose up --build                     # whole stack on :8080

@@ -11,6 +11,9 @@ export interface AppConfig {
   proposalTtlMs: number;
 }
 
+/** True for a PostgreSQL connection string; anything else (`file:...`) is SQLite. */
+export const isPostgresUrl = (url: string) => /^postgres(ql)?:/.test(url);
+
 const DEV_SECRET = 'dev-only-secret-change-me-dev-only-secret';
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {

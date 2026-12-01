@@ -16,13 +16,13 @@ Status key: **Done**, **Partial** (built with a stated gap), **Not done**.
 | F-4 | Input validation and error handling | Done | Shared Zod schemas in `packages/contracts`; one error shape; `AppExceptionFilter` | `contracts/src/order.test.ts`, `orders.e2e.test.ts` (validation details, malformed JSON, error shape) |
 | F-5 | Responsive and accessible UI | Done | Board columns reflow to one column; panel becomes a full-screen sheet on phones; labels, `aria-live`, focus management, text plus glyph (never colour alone) | `OrderForm.test.ts` (ARIA wiring), `ProgressSummary.test.ts` (text alternative), `OrderPanel.test.ts` (Escape, focus), `phone.spec.ts` (390px: no sideways scroll, full-screen sheet) |
 | F-6 | Pinia state management | Done | `stores/orders.ts` (optimistic update with rollback, conflict refresh, summary), `stores/auth.ts` | `orders.test.ts`, `auth.test.ts` |
-| F-7 | A database with schema and seed data | Done | Prisma on SQLite: `apps/api/prisma/schema.prisma`, `prisma/seed.ts` | Repository contract suite runs against real SQLite (`prisma-order.repository.test.ts`) |
+| F-7 | A database with schema and seed data | Done | Prisma on SQLite: `apps/api/prisma/schema.prisma`, `prisma/seed.ts` | Repository contract suite runs against real SQLite, and against real PostgreSQL in CI (`prisma-order.repository.test.ts`) |
 
 ## Testing and documentation (from the brief)
 
 | ID | Requirement | Status | Where | Proved by |
 |---|---|---|---|---|
-| T-1 | At least two backend unit tests; frontend tests optional | Done | 245 tests: contracts 19, API 136, web 90 | `pnpm test` |
+| T-1 | At least two backend unit tests; frontend tests optional | Done | 251 tests: contracts 19, API 142, web 90 | `pnpm test` |
 | T-2 | A testing strategy | Done | [README › Testing](../README.md#4-testing) | |
 | T-3 | The main flows work in a real browser, repeatably, with evidence | Done | 25 Playwright tests in `apps/e2e` against a mocked API; screenshots of each step; run in CI (`.github/workflows/ci.yml`) | `pnpm e2e` |
 | D-1 | README: setup, tech choices, architecture, scalability, assumptions | Done | [README](../README.md) | |
@@ -53,6 +53,7 @@ These are not in the brief. Each one exists because a production-order module in
 
 ## Known gaps
 
+- PostgreSQL is tested in CI, but the demo, Docker and Render run SQLite, and no migrations are generated yet (the schema is applied with `prisma db push`). See [ADR-0010](adr/0010-sqlite-now-postgres-later.md).
 - The hosted demo runs on free tiers: the API sleeps when idle and resets its data on restart.
 - The browser tests (Playwright) use a mocked API, so they prove the UI, not the UI plus the real API together. Only Chromium is run.
 - Order fields (product, quantity, due date) cannot be edited after creation; only status changes. The brief asks only for status updates.

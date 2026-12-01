@@ -315,7 +315,7 @@ Built-in now: pagination with a hard max, indexes led by `tenantId` (`tenantId+s
 What extracting a module into its own service would additionally require (not provided by folders and interfaces alone): clear data ownership (its own schema, no cross-module joins), explicit versioned communication contracts, independent deployment and release pipeline, failure handling (timeouts, retries, circuit breaking), a distributed-consistency strategy (outbox, sagas, idempotency), and cross-service observability. The module boundaries here make that work possible; they do not do it.
 
 Next steps, in order
-1. Postgres: move the Prisma provider, but treat it as a migration project, not a setting. Re-generate migrations, review type differences (dates, decimals, case sensitivity, locking behaviour), run the full test suite against Postgres in CI, then add connection pooling and keyset pagination.
+1. Postgres: move the Prisma provider, but treat it as a migration project, not a setting. Generate real migrations (the schema is applied with `db push` today), review type differences (dates, decimals, case sensitivity, locking behaviour), then add connection pooling and keyset pagination. The full API suite already runs against Postgres in CI (ADR-0010); its first run found the case-sensitivity difference, which is now handled.
 2. Redis cache for list/summary reads; ETag/conditional requests.
 3. Event stream and queue (BullMQ → Kafka/NATS at scale) for sync, notifications, agent jobs.
 4. Real-time updates over WebSocket/SSE.
@@ -346,7 +346,7 @@ What a production ERP deployment would evaluate instead: containerised workloads
 | 7 | Legacy ERP shape and order ownership are unknown | Stub only; read-only first; ownership is an explicit open question for SuDu |
 | 8 | Multi-tenancy adds work to every query and test | Accepted: cheaper now than retrofitting; if reviewers expect single-tenant, the README says tenancy is built-in but demoed with two seeded tenants |
 | 9 | Refresh-token rotation not built | Documented with the production auth table; the demo uses short access tokens and re-login |
-| 10 | SQLite → Postgres is a migration, not a flag | Stated in section 14; CI against Postgres is a listed next step |
+| 10 | SQLite → Postgres is a migration, not a flag | Stated in section 14; the API suite now runs against Postgres in CI, and it found one difference (case-sensitive search), now handled |
 
 ## 17. Deliverables checklist (from the brief)
 

@@ -16,8 +16,19 @@ const SORTS: Record<ListParams['sort'], Prisma.OrderOrderByWithRelationInput> = 
 const toOrder = (o: PrismaOrder): Order => ({ ...o });
 const toEvent = (e: PrismaEvent): OrderEventRecord => ({ ...e });
 
+export interface PrismaOrderRepositoryOptions {
+  /**
+   * Text search ignores case. SQLite's LIKE already does; PostgreSQL's does not, and SQLite rejects
+   * Prisma's `mode: 'insensitive'`, so the caller says which database it is running on.
+   */
+  caseInsensitiveSearch?: boolean;
+}
+
 export class PrismaOrderRepository extends OrderRepository {
-  constructor(private readonly prisma: PrismaClient) {
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly options: PrismaOrderRepositoryOptions = {},
+  ) {
     super();
   }
 
@@ -46,10 +57,11 @@ export class PrismaOrderRepository extends OrderRepository {
   }
 
   async list(tenantId: string, p: ListParams): Promise<{ items: Order[]; total: number }> {
+    const mode = this.options.caseInsensitiveSearch ? ({ mode: 'insensitive' } as const) : {};
     const where: Prisma.OrderWhereInput = {
       tenantId,
       ...(p.status ? { status: p.status } : {}),
-      ...(p.q ? { OR: [{ productName: { contains: p.q } }, { code: { contains: p.q } }] } : {}),
+      ...(p.q ? { OR: [{ productName: { contains: p.q, ...mode } }, { code: { contains: p.q, ...mode } }] } : {}),
     };
     const [items, total] = await Promise.all([
       this.prisma.order.findMany({ where, orderBy: [SORTS[p.sort], { id: 'asc' }], skip: p.skip, take: p.take }),

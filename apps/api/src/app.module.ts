@@ -2,7 +2,7 @@ import { DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Clock, systemClock } from './common/clock';
-import { AppConfig } from './infrastructure/config';
+import { AppConfig, isPostgresUrl } from './infrastructure/config';
 import { PrismaService } from './infrastructure/prisma.service';
 import { OrderService } from './modules/orders/application/order.service';
 import { OrderRepository } from './modules/orders/application/ports/order.repository';
@@ -32,7 +32,7 @@ export class AppModule {
       providers: [
         { provide: CLOCK, useValue: systemClock },
         { provide: PrismaService, useFactory: () => new PrismaService({ datasourceUrl: config.databaseUrl }) },
-        { provide: OrderRepository, useFactory: (p: PrismaService) => new PrismaOrderRepository(p), inject: [PrismaService] },
+        { provide: OrderRepository, useFactory: (p: PrismaService) => new PrismaOrderRepository(p, { caseInsensitiveSearch: isPostgresUrl(config.databaseUrl) }), inject: [PrismaService] },
         { provide: UserRepository, useFactory: (p: PrismaService) => new PrismaUserRepository(p), inject: [PrismaService] },
         { provide: ProposalRepository, useFactory: (p: PrismaService) => new PrismaProposalRepository(p), inject: [PrismaService] },
         // Swap for an LLM-backed provider here; the service validates its output either way.

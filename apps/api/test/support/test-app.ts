@@ -6,7 +6,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp, createAdapter } from '../../src/bootstrap';
 import { AppConfig } from '../../src/infrastructure/config';
 import { PrismaService } from '../../src/infrastructure/prisma.service';
-import { createTestPrisma } from './test-db';
+import { createTestPrisma, isPostgresTest, POSTGRES_URL } from './test-db';
 
 export const PASSWORD = 'Passw0rd!test';
 
@@ -43,7 +43,8 @@ export async function createTestApp(over: Partial<AppConfig> = {}): Promise<Test
     ],
   });
 
-  const config = { ...testConfig, ...over };
+  // The real URL only matters for choosing database-specific behaviour; the Prisma client is injected below.
+  const config = { ...testConfig, databaseUrl: isPostgresTest ? POSTGRES_URL! : testConfig.databaseUrl, ...over };
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] })
     .overrideProvider(PrismaService)
     .useValue(prisma)

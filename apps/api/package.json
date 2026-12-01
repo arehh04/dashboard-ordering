@@ -9,7 +9,8 @@
     "start": "node dist/main.js",
     "db:push": "prisma db push",
     "db:seed": "ts-node prisma/seed.ts",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "test:postgres": "node scripts/test-postgres.js"
   },
   "dependencies": {
     "@dashboard/contracts": "workspace:*",
